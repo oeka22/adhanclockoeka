@@ -3,6 +3,9 @@
 Ruhige Gebetsuhr mit großer Uhr, Countdown-Ring bis zum nächsten Gebet, Gebetsruf (Adhan)
 zur Gebetszeit, Sunnah-Adhkar zu jedem Gebet und zweimal täglich einem Hadith bzw. einer Koranstelle.
 
+## Neu in Version 8.4
+- **Groß in der Mitte** (Design-Seite, gilt für alle Designs – auch Schwarz/Weiß und Klassisch): Restzeit (Standard), Gebetszeit oder Uhrzeit. Die Werte tauschen nur den Platz; die Schriftgröße bleibt an der Position (Mitte groß, Seiten klein). Lange Restzeiten (H:MM:SS) werden auf den kleinen Plätzen automatisch verkleinert, damit sie passen.
+
 ## Neu in Version 8.3
 - **Sprache Arabisch** (العربية): ganze Oberfläche auf Arabisch, von rechts nach links. Die zusätzliche arabische Schrift ist dann ausgeblendet (Schalter verschwindet); Hadith, Adhkar und Gebetsanleitung zeigen den arabischen Originaltext.
 - **Mawaqit-Suche repariert:** Mawaqit hat seine Such-API privat gemacht (401 ohne Token). Die App nutzt jetzt die öffentliche Länderliste von Mawaqit und berechnet die nächsten Moscheen selbst; die Wortsuche findet Name, Stadt, PLZ oder Adresse.

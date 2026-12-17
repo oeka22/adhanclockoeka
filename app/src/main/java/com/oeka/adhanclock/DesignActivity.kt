@@ -69,6 +69,13 @@ class DesignActivity : Activity() {
             addView(segmented(S.mainScales.map { it[l] }, prefs.mainScale) { prefs.mainScale = it; apply() })
         }, lp(top = dp(8)))
 
+        // ---------------- Was steht groß in der Mitte (Uhrzeit / Restzeit / Gebetszeit tauschen)
+        section(S.centerBig[l])
+        col.addView(card(14).apply {
+            addView(segmented(S.centerOptions.map { it[l] }, prefs.ringBig.coerceIn(0, 2)) { prefs.ringBig = it; apply() })
+            addView(text(S.centerInfo[l], 12f, C.muted, Fonts.light), lp(top = dp(8)))
+        }, lp(top = dp(8)))
+
         val cols = when {
             resources.configuration.screenWidthDp >= 1000 -> 4
             resources.configuration.screenWidthDp >= 600 -> 3

@@ -230,7 +230,8 @@ class Prefs(context: Context) {
     var keepScreenOn: Boolean
         get() = sp.getBoolean("keep_on", false)
         set(v) = sp.edit().putBoolean("keep_on", v).apply()
-    /** 0 = Countdown groß, 1 = Gebetszeit groß, 2 = aktuelle Uhrzeit groß. */
+    /** Was steht groß in der Mitte (alle Designs): 0 = Restzeit (Standard), 1 = Gebetszeit, 2 = Uhrzeit.
+     *  Die Werte tauschen den Platz, die Schriftgrößen bleiben an ihren Positionen. */
     var ringBig: Int
         get() = sp.getInt("ring_big", 0)
         set(v) = sp.edit().putInt("ring_big", v).apply()

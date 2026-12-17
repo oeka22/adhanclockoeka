@@ -58,6 +58,9 @@ class MainActivity : Activity() {
     // nur Designs Fanus/Mashrabiya (eine Zeile Uhr | Timer | Gebetszeit)
     private var segBar: SegmentBar? = null
     private var atLabel: TextView? = null
+    private var nowLabelView: TextView? = null
+    private var lineSideSp = 0f   // Schriftgröße der Seitenplätze (Wanduhr-Zeile)
+    private var headClockSp = 0f  // Schriftgröße der Uhr oben (klassisch)
     private var lineMode = false
     // Nachtmodus und laufender Gebetsruf (Stopp-Leiste, Klatschen)
     private lateinit var dimmer: Dimmer
@@ -129,7 +132,7 @@ class MainActivity : Activity() {
         refreshAll()
     }
 
-    private fun uiKey() = "${prefs.lang.id}|${prefs.theme.id}|${prefs.style.id}|${prefs.activeSkin()}|${prefs.hadithSize}|${prefs.buttonsMode}|${resources.configuration.screenWidthDp}|${prefs.mainScale}|${prefs.showArabic}|${resources.configuration.screenHeightDp}"
+    private fun uiKey() = "${prefs.lang.id}|${prefs.theme.id}|${prefs.style.id}|${prefs.activeSkin()}|${prefs.hadithSize}|${prefs.buttonsMode}|${resources.configuration.screenWidthDp}|${prefs.mainScale}|${prefs.ringBig}|${prefs.showArabic}|${resources.configuration.screenHeightDp}"
 
     // ---------------------------------------------------------------- Aufbau
 
@@ -138,7 +141,7 @@ class MainActivity : Activity() {
         C.applyTo(this, prefs.theme)
         builtKey = uiKey()
         impulseKey = ""
-        segBar = null; atLabel = null
+        segBar = null; atLabel = null; nowLabelView = null
         actionViews.clear()
         handler.removeCallbacks(hideActions)
         lineMode = C.skin?.hero == Hero.LINE
@@ -253,7 +256,8 @@ class MainActivity : Activity() {
         header.addView(placeView, LinearLayout.LayoutParams(0, -2, 1f))
 
         val clockSizes = if (wide) floatArrayOf(40f, 56f, 76f) else floatArrayOf(24f, 30f, 38f)
-        clockView = text("", clockSizes[1] * fs.coerceAtMost(1.3f), C.cream, Fonts.medium, Gravity.END).apply {
+        headClockSp = clockSizes[1] * fs.coerceAtMost(1.3f)
+        clockView = text("", headClockSp, C.cream, Fonts.medium, Gravity.END).apply {
             includeFontPadding = false
             fontFeatureSettings = "tnum"
             maxLines = 1
@@ -399,7 +403,9 @@ class MainActivity : Activity() {
         }
         fun label(t: String, g: Int) = text(t, labelSp, C.muted, Fonts.bold, g).apply { letterSpacing = 0.14f; maxLines = 1 }
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.START }
-        left.addView(label(S.nowLabel[l].uppercase(), Gravity.START))
+        nowLabelView = label(S.nowLabel[l].uppercase(), Gravity.START)
+        left.addView(nowLabelView)
+        lineSideSp = clockSp
         clockView = text("", clockSp, C.cream, Fonts.light, Gravity.START).apply { includeFontPadding = false; fontFeatureSettings = "tnum"; maxLines = 1 }
         left.addView(clockView)
         row.addView(left, LinearLayout.LayoutParams(sideW, -2))
@@ -817,6 +823,14 @@ class MainActivity : Activity() {
         impulseBox.addView(text("— " + item.source, 11f * s, C.muted, Fonts.medium, Gravity.END), lp(top = dp(8)))
     }
 
+    /** Text in einen Seitenplatz setzen; längere Werte (H:MM:SS) schrumpfen, damit sie in den Platz passen. */
+    private fun sideText(tv: TextView, value: String, baseSp: Float = lineSideSp) {
+        tv.text = value
+        if (baseSp <= 0f) return
+        val f = if (value.length > 5) 5.4f / value.length else 1f
+        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, baseSp * f)
+    }
+
     private fun onTick() {
         val now = ZonedDateTime.now(ZoneId.systemDefault())
         updateAdhanBar()
@@ -828,7 +842,7 @@ class MainActivity : Activity() {
         }
         // Uhr ohne Sekunden
         val hm = now.format(hhmm)
-        clockView.text = hm
+        clockView.text = hm  // kann unten je nach Einstellung „Groß in der Mitte“ durch die Restzeit ersetzt werden
 
         val l = prefs.lang
         nextName.text = S.prayerNames[next.prayer][l]
@@ -837,15 +851,38 @@ class MainActivity : Activity() {
         val cd = if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60)
         else "%02d:%02d".format(s / 60, s % 60)
         val prayerTime = next.time.format(hhmm)
-        if (lineMode) {
-            // Fanus/Mashrabiya: links Uhr, Mitte Countdown, rechts Gebetszeit
-            bigValue.text = cd
-            smallValue.text = prayerTime
-            atLabel?.text = S.atLabel[l].format(S.prayerNames[next.prayer][l]).uppercase()
-        } else {
-            // groß: Countdown, darunter die Gebetszeit
-            bigValue.text = cd
-            smallValue.text = S.at[l].format(prayerTime)
+        val atText = S.atLabel[l].format(S.prayerNames[next.prayer][l]).uppercase()
+        val leftText = S.leftLabel[l].uppercase()
+        // Was groß in der Mitte steht, ist einstellbar; die Werte tauschen nur den Platz,
+        // die Schriftgröße gehört zur Position.
+        when (prefs.ringBig.coerceIn(0, 2)) {
+            1 -> { // Mitte: Gebetszeit · links Uhr · rechts Restzeit
+                bigValue.text = prayerTime
+                if (lineMode) {
+                    nowLabelView?.text = S.nowLabel[l].uppercase(); sideText(clockView, hm)
+                    atLabel?.text = leftText; sideText(smallValue, cd)
+                } else smallValue.text = S.remainingFmt[l].format(cd)
+            }
+            2 -> { // Mitte: Uhr · links Restzeit · rechts Gebetszeit
+                bigValue.text = hm
+                if (lineMode) {
+                    nowLabelView?.text = leftText; sideText(clockView, cd)
+                    atLabel?.text = atText; sideText(smallValue, prayerTime)
+                } else {
+                    sideText(clockView, cd, headClockSp)
+                    smallValue.text = S.at[l].format(prayerTime)
+                }
+            }
+            else -> { // Standard: Mitte Restzeit · links Uhr · rechts Gebetszeit
+                bigValue.text = cd
+                if (lineMode) {
+                    nowLabelView?.text = S.nowLabel[l].uppercase(); sideText(clockView, hm)
+                    atLabel?.text = atText; sideText(smallValue, prayerTime)
+                } else {
+                    if (headClockSp > 0f) clockView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, headClockSp)
+                    smallValue.text = S.at[l].format(prayerTime)
+                }
+            }
         }
 
         val total = Duration.between(prev.time, next.time).seconds.coerceAtLeast(1)

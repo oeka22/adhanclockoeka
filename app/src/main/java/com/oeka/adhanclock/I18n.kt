@@ -223,6 +223,19 @@ object S {
         T("Uhrzeit des Gebets", "Vaktin saati", "Time of the prayer"),
         T("Aktuelle Uhrzeit", "Şu anki saat", "Current time"),
     )
+    /** Design-Seite: was steht groß in der Mitte (gilt für alle Designs). */
+    val leftLabel = T("Noch", "Kalan", "Left")
+    val centerBig = T("Groß in der Mitte", "Ortada büyük", "Large in the middle")
+    val centerOptions = arrayOf(
+        T("Restzeit", "Kalan süre", "Time left"),
+        T("Gebetszeit", "Vakit saati", "Prayer time"),
+        T("Uhrzeit", "Saat", "Clock"),
+    )
+    val centerInfo = T(
+        "Die Werte tauschen nur den Platz – die Schriftgröße bleibt an ihrer Position (Mitte groß, Seiten klein).",
+        "Değerler yalnızca yer değiştirir – yazı boyutu konumunda kalır (ortası büyük, yanlar küçük).",
+        "The values only swap places – the font size stays with its position (middle large, sides small)."
+    )
     val headerClock = T("Uhrzeit oben anzeigen", "Saati üstte göster", "Show clock at the top")
     val showSeconds = T("Sekunden anzeigen", "Saniyeleri göster", "Show seconds")
     val clockSize = T("Größe der Uhrzeit oben", "Üstteki saatin boyutu", "Size of the top clock")

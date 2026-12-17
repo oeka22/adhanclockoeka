@@ -6,6 +6,12 @@ package com.oeka.adhanclock
  */
 object Arabic {
     val map: Map<String, String> = hashMapOf(
+        "Large in the middle" to "كبير في الوسط",
+        "Left" to "متبقٍ",
+        "Time left" to "الوقت المتبقي",
+        "Prayer time" to "وقت الصلاة",
+        "Clock" to "الساعة",
+        "The values only swap places – the font size stays with its position (middle large, sides small)." to "تتبادل القيم أماكنها فقط – ويبقى حجم الخط ثابتًا في موضعه (الوسط كبير والجانبان صغيران).",
         "Quietly repeat the words of the muezzin. At “Hayya ʿala s-salah” and “Hayya ʿala l-falah” say instead: There is no power and no strength except with Allah." to "ردِّد كلمات المؤذن بصوت خافت. وعند «حيّ على الصلاة» و«حيّ على الفلاح» قل بدلًا منها: لا حول ولا قوة إلا بالله.",
         "I bear witness that there is no god but Allah alone, without partner, and that Muhammad is His servant and messenger. I am pleased with Allah as Lord, with Muhammad as messenger and with Islam as religion." to "أشهد أن لا إله إلا الله وحده لا شريك له، وأن محمدًا عبده ورسوله. رضيت بالله ربًّا، وبمحمد رسولًا، وبالإسلام دينًا.",
         "O Allah, send blessings upon Muhammad and the family of Muhammad. (Send blessings on the Prophet ﷺ after the adhan.)" to "اللهم صلِّ على محمد وعلى آل محمد. (الصلاة على النبي ﷺ بعد الأذان.)",
