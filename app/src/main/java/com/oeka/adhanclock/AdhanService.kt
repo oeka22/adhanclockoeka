@@ -136,6 +136,7 @@ class AdhanService : Service() {
                 return START_NOT_STICKY
             }
         }
+        SahurService.stopNow() // ein noch klingelnder Sahur-Wecker macht dem Gebetsruf Platz
         prayer = intent?.getIntExtra(AlarmScheduler.EXTRA_PRAYER, P.DHUHR) ?: P.DHUHR
         finished = false
         playing = true
@@ -194,7 +195,14 @@ class AdhanService : Service() {
         ).also { it.start() }
     }
 
-    private fun adhanScreenIntent(): Intent =
+    /** Im Ramadan zeigt der Maghrib-Ruf den Iftar-Bildschirm mit Bittgebet. */
+    private fun adhanScreenIntent(): Intent {
+        val prefs = Prefs(this)
+        return if (prayer == P.MAGHRIB && prefs.iftarOn && Ramadan.active(prefs, java.time.LocalDate.now())) IftarActivity.intent(this)
+        else bellScreenIntent()
+    }
+
+    private fun bellScreenIntent(): Intent =
         Intent(this, AdhanActivity::class.java)
             .putExtra(AdhanActivity.EXTRA_PRAYER, prayer)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)

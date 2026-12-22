@@ -83,6 +83,29 @@
             android:turnScreenOn="true"
             android:taskAffinity="com.oeka.adhanclock.adhan" />
 
+        <activity
+            android:name=".SahurActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity="com.oeka.adhanclock.adhan" />
+
+        <activity
+            android:name=".IftarActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity="com.oeka.adhanclock.adhan" />
+
+        <service
+            android:name=".SahurService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback|microphone" />
+
         <service
             android:name=".AdhanService"
             android:exported="false"

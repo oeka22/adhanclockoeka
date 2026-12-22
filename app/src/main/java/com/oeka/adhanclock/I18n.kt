@@ -301,7 +301,8 @@ object S {
     val pageAdhkar = T("Adhkar", "Ezkâr", "Adhkar")
     val pageContent = T("Inhalte & Quellen", "İçerik ve kaynaklar", "Content & sources")
     val pageSystem = T("System", "Sistem", "System")
-    val pageTitles = listOf(pageDisplay, pageTimes, pageAdhan, pageAdhkar, pageContent, pageSystem)
+    val pageRamadan = T("Ramadan", "Ramazan", "Ramadan")
+    val pageTitles = listOf(pageDisplay, pageTimes, pageAdhan, pageAdhkar, pageContent, pageSystem, pageRamadan)
     val pageHints = listOf(
         T("Sprache, Arabisch, Umschrift, Hadith-Schrift, Knöpfe, Design, Nachtmodus", "Dil, Arapça, okunuş, hadis yazısı, düğmeler, tasarım, gece modu", "Language, Arabic, transliteration, hadith font, buttons, design, night mode"),
         T("Standort, Moschee-Kalender, Berechnung, Korrekturen", "Konum, cami takvimi, hesaplama, düzeltmeler", "Location, mosque calendar, calculation, corrections"),
@@ -309,6 +310,7 @@ object S {
         T("Morgen- und Abend-Adhkar nach dem Gebetsruf", "Ezandan sonra sabah ve akşam ezkârı", "Morning and evening adhkar after the adhan"),
         T("Hadith- und Koran-Quellen, eigene Quellen", "Hadis ve Kur'an kaynakları, kendi kaynaklar", "Hadith and Quran sources, own sources"),
         T("Berechtigungen, Akku, Diagnose, Einrichtung, Version", "İzinler, pil, teşhis, kurulum, sürüm", "Permissions, battery, diagnosis, setup, version"),
+        T("Countdown, Sahur-Wecker, Iftar, Tarawih, Schmuck, Eid", "Geri sayım, sahur alarmı, iftar, teravih, süsleme, bayram", "Countdown, suhoor alarm, iftar, Tarawih, decoration, Eid"),
     )
     val hadithSize = T("Schriftgröße Hadith/Sure", "Hadis/sure yazı boyutu", "Hadith/surah font size")
     val hadithSizes = listOf(T("Sehr klein", "Çok küçük", "Very small"), T("Klein", "Küçük", "Small"), T("Mittel", "Orta", "Medium"), T("Normal", "Normal", "Normal"), T("Groß", "Büyük", "Large"))
@@ -567,4 +569,97 @@ object S {
     } catch (e: Exception) {
         ""
     }
+
+    // ---------------------------------------------------------------- Ramadan-Modus
+    val ramadan = T("Ramadan", "Ramazan", "Ramadan")
+    val ramadanDayOf = T("Tag %d von %d", "%d. gün / %d", "Day %d of %d")
+    val ramadanTomorrow = T("Morgen beginnt der Ramadan", "Yarın Ramazan başlıyor", "Ramadan begins tomorrow")
+    val tomorrowEid = T("Morgen ist Eid", "Yarın bayram", "Eid is tomorrow")
+    val imsak = T("Imsak", "İmsak", "Imsak")
+    val iftar = T("Iftar", "İftar", "Iftar")
+    val sahur = T("Sahur", "Sahur", "Suhoor")
+    const val iftarArabic = "الإفطار"
+    const val sahurArabic = "السحور"
+    val untilIftar = T("Bis Iftar", "İftara kalan", "Until iftar")
+    val untilIftarLong = T("Noch bis Iftar", "İftara kalan süre", "Time until iftar")
+    val untilSahur = T("Bis Sahur-Ende", "Sahurun bitimine", "Until suhoor ends")
+    val untilSahurLong = T("Noch bis Sahur-Ende", "Sahurun bitimine kalan", "Time until suhoor ends")
+    val inMin = T("in %d Min.", "%d dk sonra", "in %d min")
+    val inHours = T("in %d Std. %02d", "%d sa %02d dk", "in %d h %02d")
+    val eidMubarak = T("Eid Mubarak", "Bayramınız mübarek olsun", "Eid Mubarak")
+    val eidDayN = T("%d. Festtag", "%d. bayram günü", "Eid day %d")
+    val tarawihTime = T("Zeit für Tarawih", "Teravih vakti", "Time for Tarawih")
+    val nightQadr = T("%d. Nacht · vielleicht Laylat al-Qadr", "%d. gece · belki Kadir Gecesi", "Night %d · perhaps Laylat al-Qadr")
+    val nightLastTen = T("%d. Nacht · die letzten zehn Nächte", "%d. gece · son on gece", "Night %d · the last ten nights")
+    val hadithSahur = T("Hadith zum Sahur", "Sahur hadisi", "Hadith on suhoor")
+    val hadithRamadan = T("Hadith zum Ramadan", "Ramazan hadisi", "Hadith on Ramadan")
+    val quranRamadan = T("Koran zum Ramadan", "Ramazan ayeti", "Qur'an on Ramadan")
+    // Sahur-Wecker und Iftar-Bildschirm
+    val minutesToImsak = T("Noch %d Min. bis Imsak um %s", "İmsaka %d dk kaldı (%s)", "%d min left until imsak at %s")
+    val imsakReached = T("Imsak war um %s", "İmsak vakti %s idi", "Imsak was at %s")
+    val snoozeFor = T("%d Min. schlummern", "%d dk ertele", "Snooze %d min")
+    val snoozedUntil = T("Der Sahur-Wecker klingelt wieder um %s.", "Sahur alarmı yeniden çalacak: %s.", "The suhoor alarm rings again at %s.")
+    val orClap = T("Oder 3× klatschen zum Stoppen", "Ya da durdurmak için 3 kez alkışla", "Or clap 3× to stop")
+    val stopSahur = T("Wecker stoppen", "Alarmı durdur", "Stop alarm")
+    val sahurRinging = T("Sahur-Wecker klingelt", "Sahur alarmı çalıyor", "Suhoor alarm ringing")
+    val timeForIftar = T("Zeit zum Fastenbrechen", "İftar vakti", "Time to break the fast")
+    val iftarDuaTitle = T("Bittgebet zum Fastenbrechen", "İftar duası", "Supplication for breaking the fast")
+    // Einstellungsseite Ramadan
+    val ramadanSection = T("Ramadan-Modus", "Ramazan modu", "Ramadan mode")
+    val ramadanModes = arrayOf(T("Automatisch", "Otomatik", "Automatic"), T("An", "Açık", "On"), T("Aus", "Kapalı", "Off"))
+    val ramadanStarts = T("Startet voraussichtlich am %s.", "Tahminî başlangıç: %s.", "Expected to start on %s.")
+    val ramadanRunning = T("Läuft gerade: Tag %d von %d.", "Şu an sürüyor: %d. gün / %d.", "Running now: day %d of %d.")
+    val ramadanOnInfo = T("Der Ramadan-Modus ist jetzt immer an, zum Beispiel zum Ausprobieren oder für andere Fastentage.",
+        "Ramazan modu şimdi hep açık; örneğin denemek veya diğer oruç günleri için.",
+        "Ramadan mode is now always on, for example to try it out or for other fasting days.")
+    val ramadanOffInfo = T("Alle Ramadan-Funktionen sind aus.", "Tüm Ramazan işlevleri kapalı.", "All Ramadan features are off.")
+    val ramadanShift = T("Beginn verschieben (Tage)", "Başlangıcı kaydır (gün)", "Shift the start (days)")
+    val ramadanShiftInfo = T("Falls deine Moschee früher (−) oder später (+) beginnt.", "Camin daha erken (−) veya daha geç (+) başlıyorsa.", "If your mosque starts earlier (−) or later (+).")
+    val ramadanDisplay = T("Anzeige", "Görünüm", "Display")
+    val ramadanHeader = T("Kopfzeile mit Tag, Imsak und Iftar", "Gün, imsak ve iftar satırı", "Header with day, imsak and iftar")
+    val ramadanCountdown = T("Countdown groß in der Mitte", "Ortada büyük geri sayım", "Large countdown in the middle")
+    val ramadanCountdowns = arrayOf(T("Immer", "Her zaman", "Always"), T("Letzte 2 Std.", "Son 2 saat", "Last 2 h"), T("Aus", "Kapalı", "Off"))
+    val ramadanCountdownInfo = T("Sonst und nach dem Ramadan gilt deine Auswahl unter „Groß in der Mitte“.",
+        "Diğer zamanlarda ve Ramazan'dan sonra „Ortada büyük“ seçimin geçerlidir.",
+        "Otherwise and after Ramadan your choice under “Large in the middle” applies.")
+    val ramadanRest = T("Restzeit beim nächsten Gebet", "Sıradaki vakitte kalan süre", "Time left at the next prayer")
+    val imsakBefore = T("Imsak vor Fajr (Min.)", "Fecirden önce imsak (dk)", "Imsak before Fajr (min)")
+    val imsakInfo = T("0 = Imsak und Fajr sind gleich.", "0 = imsak ve fecir aynıdır.", "0 = imsak and Fajr are the same.")
+    val sahurAlarm = T("Sahur-Wecker", "Sahur alarmı", "Suhoor alarm")
+    val sahurBefore = T("Minuten vor Imsak", "İmsaktan önce (dk)", "Minutes before imsak")
+    val nextAlarmAt = T("Klingelt das nächste Mal: %s", "Sonraki alarm: %s", "Rings next: %s")
+    val tone = T("Ton", "Ses", "Sound")
+    val gradual = T("Langsam lauter werden", "Yavaşça yüksel", "Get louder slowly")
+    val snoozeMin = T("Schlummern (Min.)", "Erteleme (dk)", "Snooze (min)")
+    val clapStops = T("Mit 3× Klatschen stoppen", "3 kez alkışla durdur", "Stop by clapping 3×")
+    val testAlarm = T("Wecker testen", "Alarmı dene", "Test alarm")
+    val iftarScreen = T("Iftar-Bildschirm mit Bittgebet", "Dualı iftar ekranı", "Iftar screen with supplication")
+    val dua = T("Bittgebet", "Dua", "Supplication")
+    val iftarDuaNames = arrayOf(T("Dhahaba z-zama'", "Zehebe'z-zamau", "Dhahaba z-zama'"), T("Allahumma laka sumtu", "Allahümme leke sumtü", "Allahumma laka sumtu"))
+    val staysVisible = T("Bleibt sichtbar (Min.)", "Görünür kalma (dk)", "Stays visible (min)")
+    val iftarAdhanInfo = T("Der Gebetsruf bleibt so, wie er unter „Gebetsruf“ eingestellt ist.", "Ezan, „Ezan“ altında ayarlandığı gibi kalır.", "The adhan stays as set under “Adhan”.")
+    val iftarPreview = T("Iftar-Bildschirm ansehen", "İftar ekranını gör", "View iftar screen")
+    val tarawih = T("Tarawih", "Teravih", "Tarawih")
+    val tarawihHint = T("Hinweis nach Isha", "Yatsıdan sonra hatırlat", "Reminder after Isha")
+    val tarawihAfter = T("Minuten nach Isha", "Yatsıdan sonra (dk)", "Minutes after Isha")
+    val tarawihSound = T("Mit leisem Ton", "Hafif sesle", "With a soft sound")
+    val lastTen = T("Letzte zehn Nächte", "Son on gece", "Last ten nights")
+    val lastTenHint = T("Besonderer Hinweis", "Özel hatırlatma", "Special reminder")
+    val lastTenModes = arrayOf(T("Ungerade Nächte", "Tek geceler", "Odd nights"), T("Alle zehn Nächte", "On gecenin hepsi", "All ten nights"))
+    val dailyImpulses = T("Tagesimpulse", "Günlük tefekkür", "Daily reflections")
+    val ramadanImpulses = T("Impulse zum Ramadan", "Ramazan tefekkürleri", "Ramadan reflections")
+    val impulseModes = arrayOf(T("Nur Ramadan", "Yalnız Ramazan", "Ramadan only"), T("Gemischt", "Karışık", "Mixed"))
+    val decorTitle = T("Ramadan-Schmuck", "Ramazan süslemesi", "Ramadan decoration")
+    val decorInfo = T("Gilt nur im Ramadan und an den Eid-Tagen. Die Farben kommen aus deinem gewählten Design.",
+        "Yalnızca Ramazan'da ve bayram günlerinde geçerlidir. Renkler seçtiğin tasarımdan gelir.",
+        "Applies only in Ramadan and on the Eid days. The colours come from your chosen design.")
+    val decorModes = arrayOf(T("Beides", "İkisi de", "Both"), T("Mondsichel", "Hilal", "Crescent"), T("Laternen", "Fenerler", "Lanterns"), T("Ohne", "Yok", "None"))
+    val decorModesLong = arrayOf(T("Mondsichel und Laternen", "Hilal ve fenerler", "Crescent and lanterns"), decorModes[1], decorModes[2], decorModes[3])
+    val decorStars = T("Sterne in den letzten zehn Nächten", "Son on gecede yıldızlar", "Stars in the last ten nights")
+    val decorEid = T("Schmuck auch an den Eid-Tagen", "Bayram günlerinde de süsleme", "Decoration on the Eid days too")
+    val eidSection = T("Eid", "Bayram", "Eid")
+    val eidGreeting = T("Eid-Gruß am Ende", "Sonunda bayram tebriği", "Eid greeting at the end")
+    val eidDaysLabel = T("Anzahl Tage", "Gün sayısı", "Number of days")
+
+    fun hijriShort(day: Int, month: Int, year: Int, l: Lang) = (if (l == Lang.DE) "$day. " else "$day ") + hijriMonths[month - 1][l] + " $year"
 }

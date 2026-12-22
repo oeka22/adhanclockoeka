@@ -342,6 +342,8 @@ class PatternBackground(context: Context) : View(context) {
         strokeWidth = context.dp(1f).toFloat()
     }
     private val star = Path()
+    /** Laternen oben rechts (Fanus/Mashrabiya) – aus, wenn der Ramadan-Schmuck eigene Laternen zeigt. */
+    var cornerLanterns = true
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         bg.shader = LinearGradient(0f, 0f, w * 0.3f, h.toFloat(), C.bgTop, C.bgBottom, Shader.TileMode.CLAMP)
@@ -488,7 +490,9 @@ class PatternBackground(context: Context) : View(context) {
                 Orient.drawGirih(c, w, h, dp1 * (if (wide) 64f else 44f), C.pattern, dp1 * 1.1f)
                 val lamp = col(sk.heroBg)
                 if (!sk.plain) Orient.glow(c, w * 0.5f, h * 0.3f, maxOf(w, h) * 0.45f, alpha(lamp, if (C.light) 60 else 40))
-                if (sk.deco == Deco.FANUS) {
+                if (!cornerLanterns) {
+                    // Laternen hängen an der Timer-Zeile
+                } else if (sk.deco == Deco.FANUS) {
                     if (wide) {
                         Orient.drawLantern(c, w - dp1 * 66, dp1 * 22, 1.25f, lamp, C.gold, dp1, halo = !sk.plain)
                         Orient.drawLantern(c, w - dp1 * 130, dp1 * 8, 0.9f, lamp, C.gold, dp1, halo = !sk.plain)

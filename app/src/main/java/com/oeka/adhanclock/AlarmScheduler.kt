@@ -18,6 +18,18 @@ object AlarmScheduler {
     private const val RC_ADHAN = 101
     private const val RC_REMINDER = 102
 
+    // Ramadan-Modus: Sahur-Wecker (auch nach dem Schlummern), Tarawih-Hinweis, Iftar ohne Gebetsruf
+    const val ACTION_SAHUR = "com.oeka.adhanclock.action.SAHUR"
+    const val ACTION_TARAWIH = "com.oeka.adhanclock.action.TARAWIH"
+    const val ACTION_IFTAR = "com.oeka.adhanclock.action.IFTAR"
+    const val EXTRA_SNOOZED = "snoozed"
+    private const val RC_SAHUR = 103
+    private const val RC_TARAWIH = 104
+    private const val RC_IFTAR = 105
+    private const val RC_SNOOZE = 106
+    /** So weit zurück wird ein fälliger, noch nicht ausgelöster Ramadan-Alarm nachgeholt. */
+    private const val GRACE_MS = 20_000L
+
     fun canScheduleExact(ctx: Context): Boolean {
         if (Build.VERSION.SDK_INT < 31) return true
         val am = ctx.getSystemService(AlarmManager::class.java)
@@ -47,7 +59,38 @@ object AlarmScheduler {
             set(am, ctx, nextReminder.time.minusMinutes(minutes.toLong()).toInstant().toEpochMilli(), remPi)
         } else am.cancel(remPi)
 
+        scheduleRamadan(ctx, prefs, am)
         return nextAdhan
+    }
+
+    /**
+     * Ramadan-Alarme planen. Gesucht wird unabhängig vom Gebetsruf ab „jetzt“: Fällt ein anderer Alarm auf
+     * dieselbe Minute (z. B. die Vorab-Erinnerung), geht der Sahur-Wecker dadurch nicht verloren;
+     * der zuletzt ausgelöste Zeitpunkt verhindert doppeltes Klingeln.
+     */
+    private fun scheduleRamadan(ctx: Context, prefs: Prefs, am: AlarmManager) {
+        val zone = ZoneId.systemDefault()
+        fun plan(action: String, rc: Int, next: (ZonedDateTime) -> ZonedDateTime?) {
+            val now = System.currentTimeMillis()
+            // liegt der letzte Zeitpunkt in der Zukunft, wurde die Uhr zurückgestellt: dann nicht beachten
+            val from = maxOf(now - GRACE_MS, prefs.lastFired(action).takeIf { it <= now + GRACE_MS } ?: 0L)
+            val at = next(java.time.Instant.ofEpochMilli(from).atZone(zone))?.toInstant()?.toEpochMilli()
+            val i = Intent(ctx, AlarmReceiver::class.java).setAction(action)
+            if (at != null) i.putExtra(EXTRA_TIME, at)
+            val pi = PendingIntent.getBroadcast(ctx, rc, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            if (at != null) set(am, ctx, at, pi) else am.cancel(pi)
+        }
+        plan(ACTION_SAHUR, RC_SAHUR) { Ramadan.nextSahur(prefs, it) }
+        plan(ACTION_TARAWIH, RC_TARAWIH) { Ramadan.nextTarawih(prefs, it) }
+        plan(ACTION_IFTAR, RC_IFTAR) { Ramadan.nextIftar(prefs, it) }
+    }
+
+    /** Sahur-Wecker nach dem Schlummern erneut klingeln lassen. */
+    fun scheduleSnooze(ctx: Context, at: Long, imsak: Long) {
+        val i = Intent(ctx, AlarmReceiver::class.java).setAction(ACTION_SAHUR)
+            .putExtra(EXTRA_TIME, at).putExtra(EXTRA_SNOOZED, true).putExtra(SahurService.EXTRA_IMSAK, imsak)
+        val pi = PendingIntent.getBroadcast(ctx, RC_SNOOZE, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        set(ctx.getSystemService(AlarmManager::class.java), ctx, at, pi)
     }
 
     private fun pending(ctx: Context, action: String, rc: Int, ev: PrayerEvent?): PendingIntent {

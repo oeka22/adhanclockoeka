@@ -29,7 +29,7 @@ import java.time.format.DateTimeFormatter
 class SettingsActivity : Activity() {
 
     companion object {
-        /** Unterseite: 0 = Übersicht, 1 Anzeige & Wanduhr, 2 Gebetszeiten, 3 Gebetsruf, 4 Adhkar, 5 Inhalte & Quellen, 6 System. */
+        /** Unterseite: 0 = Übersicht, 1 Anzeige & Wanduhr, 2 Gebetszeiten, 3 Gebetsruf, 4 Adhkar, 5 Inhalte & Quellen, 6 System, 7 Ramadan. */
         const val EXTRA_PAGE = "page"
     }
     private val page by lazy { intent.getIntExtra(EXTRA_PAGE, 0) }
@@ -45,6 +45,11 @@ class SettingsActivity : Activity() {
     private val reqAdhkarBase = 40
     /** Auswahl-Slots: -1 Standard-Gebetsruf, 0–5 je Gebet, ADHKAR_SLOT(+1) Morgen-/Abend-Adhkar. */
     private val ADHKAR_SLOT = 10
+    /** Ton des Sahur-Weckers. */
+    private val SAHUR_SLOT = 20
+    private fun isAdhkar(slot: Int) = slot == ADHKAR_SLOT || slot == ADHKAR_SLOT + 1
+    private val reqSahur = 50
+    private val reqMicSahur = 17
     private val reqMicRecord = 15
     private val reqMicClap = 16
     private val reqLocation = 13
@@ -108,7 +113,7 @@ class SettingsActivity : Activity() {
         head.addView(text("‹", 32f, C.gold, Fonts.light).apply {
             setPadding(dp(4), 0, dp(16), dp(4)); setOnClickListener { finish() }
         })
-        head.addView(text(if (page in 1..6) S.pageTitles[page - 1][l] else S.settings[l], 22f, C.cream, Fonts.light))
+        head.addView(text(if (page in 1..7) S.pageTitles[page - 1][l] else S.settings[l], 22f, C.cream, Fonts.light))
         col.addView(head)
 
         when (page) {
@@ -505,11 +510,12 @@ class SettingsActivity : Activity() {
         col.addView(text("Adhan-Clock-oeka · " + (try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "" }), 11f, C.faint, Fonts.light, Gravity.CENTER), lp(top = dp(8)))
 
             }
+            7 -> renderRamadan()
             else -> {
-        // ---------------- Übersicht: sechs Themen
+        // ---------------- Übersicht: sieben Themen
         val tiles = listOf(
             Triple(1, "◐", S.pageDisplay), Triple(2, "◷", S.pageTimes), Triple(3, "🔔", S.pageAdhan),
-            Triple(4, "✦", S.pageAdhkar), Triple(5, "❖", S.pageContent), Triple(6, "⚙", S.pageSystem),
+            Triple(4, "✦", S.pageAdhkar), Triple(7, "☾", S.pageRamadan), Triple(5, "❖", S.pageContent), Triple(6, "⚙", S.pageSystem),
         )
         for ((p, sym, title) in tiles) {
             col.addView(card(16).apply {
@@ -529,6 +535,135 @@ class SettingsActivity : Activity() {
             }
         }
         scroll.post { scroll.scrollTo(0, scrollY) }
+    }
+
+    // ---------------------------------------------------------------- Seite „Ramadan“
+
+    /** Ramadan-Modus: auf breiten Bildschirmen drei Spalten, sonst untereinander. */
+    private fun renderRamadan() {
+        val l = prefs.lang
+        val page = col
+        val today = java.time.LocalDate.now()
+        val columns = if (resources.configuration.screenWidthDp >= 1000) 3 else 1
+        val cols = if (columns == 1) listOf(page) else {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            page.addView(row)
+            List(columns) { i ->
+                LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                    .also { row.addView(it, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) marginStart = dp(16) }) }
+            }
+        }
+        fun block(column: Int, title: String, fill: LinearLayout.() -> Unit) {
+            col = cols[column.coerceAtMost(columns - 1)]
+            section(title)
+            col.addView(card().apply(fill), lp(top = dp(8)))
+        }
+        fun info(s: String) = text(s, 12f, C.muted, Fonts.light)
+
+        block(0, S.ramadanSection[l]) {
+            addView(segmented(S.ramadanModes.map { it[l] }, prefs.ramadanMode) { prefs.ramadanMode = it; changed() })
+            val running = Ramadan.day(prefs, today)
+            addView(text(when {
+                prefs.ramadanMode == Ramadan.OFF -> S.ramadanOffInfo[l]
+                prefs.ramadanMode == Ramadan.ON -> S.ramadanOnInfo[l]
+                running != null -> S.ramadanRunning[l].format(running.day, running.length)
+                else -> S.ramadanStarts[l].format(Ramadan.nextStart(prefs, today)?.let { S.gregorian(it, l) } ?: "–")
+            }, 13f, C.teal, Fonts.regular), lp(top = dp(10)))
+            if (prefs.ramadanMode != Ramadan.OFF) {
+                val year = Ramadan.shiftYear(prefs, today)
+                addView(stepper(S.ramadanShift[l], prefs.ramadanShift(year), -2, 2, 1) { prefs.setRamadanShift(year, it); changed() }, lp(top = dp(8)))
+                addView(info(S.ramadanShiftInfo[l]))
+            }
+        }
+        if (prefs.ramadanMode == Ramadan.OFF) { col = page; return }
+
+        block(0, S.ramadanDisplay[l]) {
+            addView(switchRow(S.ramadanHeader[l], prefs.ramadanHeader) { prefs.ramadanHeader = it })
+            addView(label(S.ramadanCountdown[l]), lp(top = dp(8)))
+            addView(segmented(S.ramadanCountdowns.map { it[l] }, prefs.ramadanCountdown) { prefs.ramadanCountdown = it; render() }, lp(top = dp(6)))
+            addView(info(S.ramadanCountdownInfo[l]), lp(top = dp(6)))
+            addView(switchRow(S.ramadanRest[l], prefs.ramadanRest) { prefs.ramadanRest = it }, lp(top = dp(6)))
+            addView(stepper(S.imsakBefore[l], prefs.imsakMinutes, 0, 30, 1) { prefs.imsakMinutes = it; changed() })
+            addView(info(S.imsakInfo[l]))
+        }
+
+        block(1, S.sahurAlarm[l]) {
+            addView(switchRow(S.sahurAlarm[l], prefs.sahurOn) { prefs.sahurOn = it; changed() })
+            if (prefs.sahurOn) {
+                addView(stepper(S.sahurBefore[l], prefs.sahurMinutes, 10, 180, 5) { prefs.sahurMinutes = it; changed() })
+                Ramadan.nextSahur(prefs, java.time.ZonedDateTime.now())?.let {
+                    addView(info(S.nextAlarmAt[l].format(S.gregorian(it.toLocalDate(), l) + " · " + it.format(DateTimeFormatter.ofPattern("HH:mm")))))
+                }
+                addView(label(S.tone[l]), lp(top = dp(10)))
+                addView(soundRow(SAHUR_SLOT, prefs.sahurName ?: S.defaultSound[l]), lp(top = dp(4)))
+                addView(volumeSlider(prefs.sahurVolume) { prefs.sahurVolume = it }, lp(top = dp(4)))
+                addView(switchRow(S.gradual[l], prefs.sahurGradual) { prefs.sahurGradual = it })
+                addView(stepper(S.snoozeMin[l], prefs.sahurSnooze, 5, 30, 5) { prefs.sahurSnooze = it })
+                addView(switchRow(S.clapStops[l], prefs.sahurClap) { on ->
+                    if (on && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), reqMicSahur)
+                    else prefs.sahurClap = on
+                })
+                addView(pill("▶  " + S.testAlarm[l]) {
+                    preview(null)
+                    SahurService.ring(this@SettingsActivity, System.currentTimeMillis() + prefs.sahurMinutes * 60_000L, fromAlarm = false)
+                }, lp(LinearLayout.LayoutParams.WRAP_CONTENT, top = dp(10)))
+            }
+        }
+
+        block(0, S.iftar[l]) {
+            addView(switchRow(S.iftarScreen[l], prefs.iftarOn) { prefs.iftarOn = it; changed() })
+            if (prefs.iftarOn) {
+                addView(label(S.dua[l]), lp(top = dp(8)))
+                addView(segmented(S.iftarDuaNames.map { it[l] }, prefs.iftarDua) { prefs.iftarDua = it; render() }, lp(top = dp(6)))
+                addView(stepper(S.staysVisible[l], prefs.iftarMinutes, 5, 60, 5) { prefs.iftarMinutes = it }, lp(top = dp(6)))
+                addView(info(S.iftarAdhanInfo[l]))
+                addView(pill(S.iftarPreview[l]) { startActivity(Intent(this@SettingsActivity, IftarActivity::class.java)) },
+                    lp(LinearLayout.LayoutParams.WRAP_CONTENT, top = dp(10)))
+            }
+        }
+
+        block(1, S.tarawih[l]) {
+            addView(switchRow(S.tarawihHint[l], prefs.tarawihOn) { prefs.tarawihOn = it; changed() })
+            if (prefs.tarawihOn) {
+                addView(stepper(S.tarawihAfter[l], prefs.tarawihMinutes, 0, 90, 5) { prefs.tarawihMinutes = it; changed() })
+                addView(switchRow(S.tarawihSound[l], prefs.tarawihSound) { prefs.tarawihSound = it; render() })
+                if (prefs.tarawihSound) {
+                    addView(volumeSlider(prefs.tarawihVolume) { prefs.tarawihVolume = it })
+                    addView(pill("▶") { SahurService.tarawihTone(this@SettingsActivity) }, lp(LinearLayout.LayoutParams.WRAP_CONTENT, top = dp(4)))
+                }
+            }
+        }
+
+        block(2, S.lastTen[l]) {
+            addView(switchRow(S.lastTenHint[l], prefs.lastTenOn) { prefs.lastTenOn = it; render() })
+            if (prefs.lastTenOn) addView(segmented(S.lastTenModes.map { it[l] }, if (prefs.lastTenAll) 1 else 0) { prefs.lastTenAll = it == 1; render() }, lp(top = dp(6)))
+        }
+
+        block(2, S.dailyImpulses[l]) {
+            addView(switchRow(S.ramadanImpulses[l], prefs.ramadanImpulses) { prefs.ramadanImpulses = it; render() })
+            if (prefs.ramadanImpulses) addView(segmented(S.impulseModes.map { it[l] }, if (prefs.impulsesMixed) 1 else 0) { prefs.impulsesMixed = it == 1; render() }, lp(top = dp(6)))
+        }
+
+        block(2, S.decorTitle[l]) {
+            val row = LinearLayout(this@SettingsActivity).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                clickableRipple(dp(12).toFloat())
+                setOnClickListener { startActivity(Intent(this@SettingsActivity, DesignActivity::class.java).putExtra(DesignActivity.EXTRA_DECOR, true)) }
+            }
+            val tx = LinearLayout(this@SettingsActivity).apply { orientation = LinearLayout.VERTICAL }
+            tx.addView(text(S.decorModesLong[prefs.decorMode][l], 15f, C.cream, Fonts.regular))
+            tx.addView(info(S.designPage[l]))
+            row.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(text(if (l == Lang.AR) "‹" else "›", 26f, C.gold, Fonts.light))
+            addView(row)
+        }
+
+        block(2, S.eidSection[l]) {
+            addView(switchRow(S.eidGreeting[l], prefs.eidOn) { prefs.eidOn = it; render() })
+            if (prefs.eidOn) addView(stepper(S.eidDaysLabel[l], prefs.eidDays, 1, 4, 1) { prefs.eidDays = it })
+        }
+        col = page
     }
 
     private fun changed() {
@@ -578,7 +713,7 @@ class SettingsActivity : Activity() {
 
     /** Anzahl der Inhalte (Impulse + Adhkar), die eine Quelle verwenden. */
     private fun sourceCount(src: Src): Int {
-        val all = DailyContent.quran.map { it.source } + DailyContent.hadith.map { it.source } +
+        val all = DailyContent.quran.map { it.source } + DailyContent.hadith.map { it.source } + RamadanContent.items.map { it.source } +
             (Adhkar.atAdhan + P.SALAH.flatMap { Adhkar.afterSalah(it) }.distinct()).map { it.source }
         return all.count { src in Src.parse(it) }
     }
@@ -719,12 +854,13 @@ class SettingsActivity : Activity() {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(pill(S.choose[l], filled = true) { chooseSound(slot) })
         row.addView(pill("▶") {
-            if (slot >= ADHKAR_SLOT) preview(prefs.adhkarUri(slot - ADHKAR_SLOT))
+            if (slot == SAHUR_SLOT) preview(prefs.sahurUri ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)?.toString())
+            else if (isAdhkar(slot)) preview(prefs.adhkarUri(slot - ADHKAR_SLOT))
             else AdhanService.start(this, if (slot < 0) P.DHUHR else slot, false)
         }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(6) })
-        row.addView(pill("■") { preview(null); AdhanService.stop(this) }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(6) })
+        row.addView(pill("■") { preview(null); if (slot != SAHUR_SLOT) AdhanService.stop(this) }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(6) })
         row.addView(pill("✕") {
-            preview(null); AdhanService.stop(this)
+            preview(null); if (slot != SAHUR_SLOT) AdhanService.stop(this)
             setSound(slot, null, null)
         }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(6) })
         val hs = android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) }
@@ -734,7 +870,8 @@ class SettingsActivity : Activity() {
 
     private fun setSound(slot: Int, uri: String?, name: String?) {
         if (slot < 0) { prefs.adhanUri = uri; prefs.adhanName = name }
-        else if (slot >= ADHKAR_SLOT) prefs.setAdhkarSound(slot - ADHKAR_SLOT, uri, name)
+        else if (slot == SAHUR_SLOT) prefs.setSahurSound(uri, name)
+        else if (isAdhkar(slot)) prefs.setAdhkarSound(slot - ADHKAR_SLOT, uri, name)
         else prefs.setPrayerSound(slot, uri, name)
         render()
     }
@@ -759,11 +896,11 @@ class SettingsActivity : Activity() {
         recs.forEach { r -> item("🎙  " + r.name) { setSound(slot, r.uri, "🎙 " + r.name) } }
         item("●  " + S.newRecording[l]) { recordDialog(slot) }
 
-        if (slot >= ADHKAR_SLOT) {
+        if (isAdhkar(slot)) {
             head(S.builtinAdhan[l])
             AdhanPresets.adhkarBuiltin[slot - ADHKAR_SLOT].forEach { b -> item("♪  " + b.title) { setSound(slot, b.uri(this), "♪ " + b.title) } }
         }
-        if (slot < ADHKAR_SLOT) {
+        if (!isAdhkar(slot)) {
             head(S.builtinAdhan[l])
             AdhanPresets.builtin.forEach { b -> item("♪  " + b.title) { setSound(slot, b.uri(this), "♪ " + b.title) } }
             head(S.presets[l])
@@ -771,9 +908,9 @@ class SettingsActivity : Activity() {
         }
 
         head(S.more[l])
-        item("📁  " + S.fileFromPhone[l]) { pickAudio(when { slot < 0 -> reqAdhan; slot >= ADHKAR_SLOT -> reqAdhkarBase + slot - ADHKAR_SLOT; else -> reqPrayerBase + slot }) }
+        item("📁  " + S.fileFromPhone[l]) { pickAudio(when { slot < 0 -> reqAdhan; slot == SAHUR_SLOT -> reqSahur; slot >= ADHKAR_SLOT -> reqAdhkarBase + slot - ADHKAR_SLOT; else -> reqPrayerBase + slot }) }
         item("🔗  " + S.enterLink[l]) { askLink(slot) }
-        if (slot < ADHKAR_SLOT) item("⏰  " + S.defaultSound[l]) { setSound(slot, null, null) }
+        if (!isAdhkar(slot)) item("⏰  " + S.defaultSound[l]) { setSound(slot, null, null) }
         else item("✕  " + S.adhkarNone[l]) { setSound(slot, null, null) }
 
         dialog = AlertDialog.Builder(this, dialogStyle())
@@ -919,7 +1056,7 @@ class SettingsActivity : Activity() {
     private fun startDownload(slot: Int, url: String, name: String) {
         val l = prefs.lang
         Toast.makeText(this, S.downloading[l], Toast.LENGTH_SHORT).show()
-        AudioDownloader.download(this, url, when { slot < 0 -> "default"; slot >= ADHKAR_SLOT -> "adhkar_" + (slot - ADHKAR_SLOT); else -> slot.toString() }) { file ->
+        AudioDownloader.download(this, url, when { slot < 0 -> "default"; slot == SAHUR_SLOT -> "sahur"; slot >= ADHKAR_SLOT -> "adhkar_" + (slot - ADHKAR_SLOT); else -> slot.toString() }) { file ->
             if (file == null) {
                 Toast.makeText(this, S.downloadFailed[l], Toast.LENGTH_LONG).show()
             } else {
@@ -951,6 +1088,7 @@ class SettingsActivity : Activity() {
         when (requestCode) {
             reqAdhan -> setSound(-1, uri.toString(), name)
             in reqPrayerBase..reqPrayerBase + 5 -> setSound(requestCode - reqPrayerBase, uri.toString(), name)
+            reqSahur -> setSound(SAHUR_SLOT, uri.toString(), name)
             reqAdhkarBase, reqAdhkarBase + 1 -> setSound(ADHKAR_SLOT + requestCode - reqAdhkarBase, uri.toString(), name)
         }
     }
@@ -989,6 +1127,7 @@ class SettingsActivity : Activity() {
                 pendingRecordSlot = null
                 recordDialog(if (slot == null || slot == Int.MIN_VALUE) null else slot)
             }
+            requestCode == reqMicSahur -> { prefs.sahurClap = micOk; render() }
             requestCode == reqMicClap -> { prefs.clapToStop = micOk; render() }
             else -> render()
         }

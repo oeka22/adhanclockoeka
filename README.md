@@ -3,6 +3,14 @@
 Ruhige Gebetsuhr mit großer Uhr, Countdown-Ring bis zum nächsten Gebet, Gebetsruf (Adhan)
 zur Gebetszeit, Sunnah-Adhkar zu jedem Gebet und zweimal täglich einem Hadith bzw. einer Koranstelle.
 
+## Neu in Version 8.5
+- **Ramadan-Modus** (Einstellungen › Ramadan, alles einzeln einstellbar): Automatisch / An / Aus, Beginn um Tage verschiebbar.
+- **Countdown** bis Iftar bzw. Sahur-Ende groß in der Mitte (Immer / Letzte 2 Stunden / Aus) und **Kopfzeile** mit Ramadan-Tag, Imsak und Iftar; Imsak-Abstand vor Fajr einstellbar.
+- **Sahur-Wecker**: Minuten vor Imsak, eigener Ton mit eigener Lautstärke, langsam lauter, Schlummern, Stopp per Knopf oder 3× Klatschen.
+- **Iftar-Bildschirm** mit Bittgebet zum Maghrib; der Gebetsruf läuft wie eingestellt.
+- **Hinweise**: Tarawih nach Isha (auf Wunsch mit leisem Ton), letzte zehn Nächte, Impulse zum Ramadan, Eid-Gruß.
+- **Ramadan-Schmuck** (Design-Seite): Mondsichel, Laternen, beides oder ohne; Sterne in den letzten zehn Nächten.
+
 ## Neu in Version 8.4
 - **Groß in der Mitte** (Design-Seite, gilt für alle Designs – auch Schwarz/Weiß und Klassisch): Restzeit (Standard), Gebetszeit oder Uhrzeit. Die Werte tauschen nur den Platz; die Schriftgröße bleibt an der Position (Mitte groß, Seiten klein). Lange Restzeiten (H:MM:SS) werden auf den kleinen Plätzen automatisch verkleinert, damit sie passen.
 
@@ -57,7 +65,7 @@ zur Gebetszeit, Sunnah-Adhkar zu jedem Gebet und zweimal täglich einem Hadith b
 - **Gebetsruf**: Die Glocke wird 10 Sekunden gezeigt, danach geht es zurück zur Startseite; der Gebetsruf läuft bis zum Ende weiter.
   Stoppen jederzeit über die Leiste „Gebetsruf stoppen“ auf der Startseite, die Benachrichtigung oder 3× Klatschen.
 - **7 Gebetsrufe in der App enthalten** (Mishary Rashid Alafasy 1–3, Hafiz Mustafa Özcan, Ahmad al-Nafees, Mansour al-Zahrani, Karl Jenkins) – auswählbar unter „Auswählen › In der App enthalten“.
-- **Adhkar nach dem Gebetsruf** (Aus / Automatisch / Auswahl – bei „Auswahl“ erscheint 30 s lang ein Fenster mit allen passenden Adhkar zum Starten): nach Fajr (Morgen) und Maghrib (Abend) direkt im Anschluss ein Adhkar-Audio (11 Adhkar-Aufnahmen in der App enthalten: 5 Morgen, 6 Abend – oder Datei, Link, Aufnahme); per Schalter an/aus, optional auch nach vorzeitigem Stopp.
+- **Adhkar nach dem Gebetsruf** (Aus / Automatisch / Auswahl – bei „Auswahl“ erscheint 30 s lang ein Fenster mit allen passenden Adhkar zum Starten): nach Fajr (Morgen) und Maghrib (Abend) direkt im Anschluss ein Adhkar-Audio (4 Adhkar-Aufnahmen in der App enthalten: 2 Morgen, 2 Abend – oder Datei, Link, Aufnahme); per Schalter an/aus, optional auch nach vorzeitigem Stopp.
 - **Klatschen** funktioniert während des ganzen Gebetsrufs (Erkennung im Dienst), auch nachdem die Glocke geschlossen ist.
 - **Nachtmodus** (Einstellungen): Startseite nachts stark abdunkeln – nach Uhrzeit oder per Lichtsensor (mit Live-Anzeige in Lux und einstellbarer Grenze), in drei Stufen.
 - In den Einstellungen steht beim Gebetsruf, wie lange der letzte lief und warum er endete (zur Fehlersuche).
@@ -74,7 +82,7 @@ zur Gebetszeit, Sunnah-Adhkar zu jedem Gebet und zweimal täglich einem Hadith b
   Sunnah-Gebete (Rawatib) und die Adhkar nach dem Gebet mit Tipp-Zähler (z. B. 33× Subhanallah),
   inkl. der Besonderheiten nach Fajr und Maghrib. Alle mit Quellenangabe.
 - **Tagesimpuls**: ab Fajr und ab Maghrib je ein Hadith oder eine Sure/Ayah (Arabisch, Umschrift, Bedeutung).
-- **Sprachen**: Deutsch, Türkçe, English (Arabisch + Umschrift immer verfügbar, Umschrift abschaltbar).
+- **Sprachen**: Deutsch, Türkçe, English, العربية (bei Deutsch/Türkisch/Englisch Arabisch + Umschrift zusätzlich, beides abschaltbar).
 - **Berechnung** (offline): Diyanet, MWL, ISNA, Ägypten, Umm al-Qura, Karachi, UOIF; Asr Standard/Hanafi;
   Regel für hohe Breiten; Minutenkorrektur je Zeit.
 - **Standort**: automatisch (grobe Ortung reicht), Stadtsuche oder Koordinaten.
@@ -109,7 +117,12 @@ app/src/main/java/com/oeka/adhanclock/
   LocationHelper.kt   Standort & Stadtsuche
   Prefs.kt            Einstellungen
   I18n.kt             Texte DE/TR/EN, Datumsformate
+  Arabic.kt           arabische Texte (Englisch → Arabisch)
+  MosqueCalendar.kt   Mawaqit-Moscheen und -Kalender
+  SetupActivity.kt, DesignActivity.kt, AdhkarPickActivity.kt, AdhanActivity.kt   Assistent, Designs, Adhkar-Auswahl, Glocke
+  Skins.kt, Orient.kt, Dimmer.kt, Perms.kt   Designs, Ornamente, Nachtmodus, Freigaben
   Adhkar.kt, Quran.kt, DailyContent.kt   Inhalte
+  Ramadan.kt, SahurService.kt, RamadanScreens.kt   Ramadan-Modus: Logik und Texte, Wecker, Sahur-/Iftar-Bildschirm
   Guide.kt, AdhanPresets.kt                Anleitung, Gebetsruf-Vorschläge
   MainActivity.kt, DhikrActivity.kt, SettingsActivity.kt, QiblaActivity.kt, GuideActivity.kt, Ui.kt   Oberfläche
 ```

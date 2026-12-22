@@ -263,4 +263,124 @@ class Prefs(context: Context) {
         if (useMosque) MosqueCalendar.timesFor(appCtx, date, zone)?.let { return it }
         return PrayTimes.compute(date, lat, lng, zone, calcParams())
     }
+
+    // ---------------------------------------------------------------- Ramadan-Modus
+
+    /** 0 = automatisch nach Hijri-Kalender, 1 = immer an, 2 = aus. */
+    var ramadanMode: Int
+        get() = sp.getInt("ramadan_mode", 0).coerceIn(0, 2)
+        set(v) = sp.edit().putInt("ramadan_mode", v.coerceIn(0, 2)).apply()
+    /** Beginn verschieben (Tage), gilt nur für das jeweilige Hijri-Jahr. */
+    fun ramadanShift(hijriYear: Int): Int = sp.getInt("ramadan_shift_$hijriYear", 0)
+    fun setRamadanShift(hijriYear: Int, v: Int) = sp.edit().putInt("ramadan_shift_$hijriYear", v.coerceIn(-2, 2)).apply()
+    /** Kopfzeile mit Tag, Imsak und Iftar. */
+    var ramadanHeader: Boolean
+        get() = sp.getBoolean("ramadan_header", true)
+        set(v) = sp.edit().putBoolean("ramadan_header", v).apply()
+    /** Countdown bis Iftar/Imsak groß in der Mitte: 0 immer, 1 nur die letzten 2 Stunden, 2 aus. */
+    var ramadanCountdown: Int
+        get() = sp.getInt("ramadan_countdown", 0).coerceIn(0, 2)
+        set(v) = sp.edit().putInt("ramadan_countdown", v.coerceIn(0, 2)).apply()
+    /** „in 36 Min.“ beim nächsten Gebet. */
+    var ramadanRest: Boolean
+        get() = sp.getBoolean("ramadan_rest", true)
+        set(v) = sp.edit().putBoolean("ramadan_rest", v).apply()
+    /** Imsak so viele Minuten vor Fajr. */
+    var imsakMinutes: Int
+        get() = sp.getInt("imsak_minutes", 0)
+        set(v) = sp.edit().putInt("imsak_minutes", v.coerceIn(0, 30)).apply()
+
+    var sahurOn: Boolean
+        get() = sp.getBoolean("sahur_on", true)
+        set(v) = sp.edit().putBoolean("sahur_on", v).apply()
+    /** Sahur-Wecker: Minuten vor Imsak. */
+    var sahurMinutes: Int
+        get() = sp.getInt("sahur_minutes", 45)
+        set(v) = sp.edit().putInt("sahur_minutes", v.coerceIn(10, 180)).apply()
+    /** Ton des Sahur-Weckers (null = Weckton des Geräts). */
+    val sahurUri: String? get() = sp.getString("sahur_uri", null)
+    val sahurName: String? get() = sp.getString("sahur_name", null)
+    fun setSahurSound(uri: String?, name: String?) = sp.edit().putString("sahur_uri", uri).putString("sahur_name", name).apply()
+    var sahurVolume: Int
+        get() = sp.getInt("sahur_volume", 60)
+        set(v) = sp.edit().putInt("sahur_volume", v.coerceIn(0, 100)).apply()
+    /** Sahur-Wecker langsam lauter werden lassen. */
+    var sahurGradual: Boolean
+        get() = sp.getBoolean("sahur_gradual", true)
+        set(v) = sp.edit().putBoolean("sahur_gradual", v).apply()
+    var sahurSnooze: Int
+        get() = sp.getInt("sahur_snooze", 10)
+        set(v) = sp.edit().putInt("sahur_snooze", v.coerceIn(5, 30)).apply()
+    /** Sahur-Wecker durch 3× Klatschen stoppen (Vorgabe: wie beim Gebetsruf). */
+    var sahurClap: Boolean
+        get() = sp.getBoolean("sahur_clap", clapToStop)
+        set(v) = sp.edit().putBoolean("sahur_clap", v).apply()
+
+    var iftarOn: Boolean
+        get() = sp.getBoolean("iftar_on", true)
+        set(v) = sp.edit().putBoolean("iftar_on", v).apply()
+    /** Bittgebet zum Fastenbrechen: Index in [RamadanContent.iftarDuas]. */
+    var iftarDua: Int
+        get() = sp.getInt("iftar_dua", 0).coerceIn(0, 1)
+        set(v) = sp.edit().putInt("iftar_dua", v.coerceIn(0, 1)).apply()
+    /** So lange bleibt der Iftar-Bildschirm sichtbar (Minuten). */
+    var iftarMinutes: Int
+        get() = sp.getInt("iftar_minutes", 10)
+        set(v) = sp.edit().putInt("iftar_minutes", v.coerceIn(5, 60)).apply()
+
+    var tarawihOn: Boolean
+        get() = sp.getBoolean("tarawih_on", true)
+        set(v) = sp.edit().putBoolean("tarawih_on", v).apply()
+    /** Tarawih-Hinweis: Minuten nach Isha. */
+    var tarawihMinutes: Int
+        get() = sp.getInt("tarawih_minutes", 15)
+        set(v) = sp.edit().putInt("tarawih_minutes", v.coerceIn(0, 90)).apply()
+    var tarawihSound: Boolean
+        get() = sp.getBoolean("tarawih_sound", false)
+        set(v) = sp.edit().putBoolean("tarawih_sound", v).apply()
+    var tarawihVolume: Int
+        get() = sp.getInt("tarawih_volume", 30)
+        set(v) = sp.edit().putInt("tarawih_volume", v.coerceIn(0, 100)).apply()
+    /** Abend (epochDay), für den der Tarawih-Hinweis ausgeblendet wurde. */
+    var tarawihHidden: Long
+        get() = sp.getLong("tarawih_hidden", Long.MIN_VALUE)
+        set(v) = sp.edit().putLong("tarawih_hidden", v).apply()
+
+    var lastTenOn: Boolean
+        get() = sp.getBoolean("last_ten_on", true)
+        set(v) = sp.edit().putBoolean("last_ten_on", v).apply()
+    /** false = nur die ungeraden der letzten zehn Nächte, true = alle zehn. */
+    var lastTenAll: Boolean
+        get() = sp.getBoolean("last_ten_all", false)
+        set(v) = sp.edit().putBoolean("last_ten_all", v).apply()
+
+    var ramadanImpulses: Boolean
+        get() = sp.getBoolean("ramadan_impulses", true)
+        set(v) = sp.edit().putBoolean("ramadan_impulses", v).apply()
+    /** true = Ramadan-Impulse im Wechsel mit den normalen Tagesimpulsen. */
+    var impulsesMixed: Boolean
+        get() = sp.getBoolean("ramadan_impulses_mixed", false)
+        set(v) = sp.edit().putBoolean("ramadan_impulses_mixed", v).apply()
+
+    /** Ramadan-Schmuck: 0 Mondsichel und Laternen, 1 Mondsichel, 2 Laternen, 3 ohne. */
+    var decorMode: Int
+        get() = sp.getInt("ramadan_decor", 0).coerceIn(0, 3)
+        set(v) = sp.edit().putInt("ramadan_decor", v.coerceIn(0, 3)).apply()
+    var decorStars: Boolean
+        get() = sp.getBoolean("ramadan_decor_stars", true)
+        set(v) = sp.edit().putBoolean("ramadan_decor_stars", v).apply()
+    var decorEid: Boolean
+        get() = sp.getBoolean("ramadan_decor_eid", true)
+        set(v) = sp.edit().putBoolean("ramadan_decor_eid", v).apply()
+
+    var eidOn: Boolean
+        get() = sp.getBoolean("eid_on", true)
+        set(v) = sp.edit().putBoolean("eid_on", v).apply()
+    var eidDays: Int
+        get() = sp.getInt("eid_days", 3)
+        set(v) = sp.edit().putInt("eid_days", v.coerceIn(1, 4)).apply()
+
+    /** Zeitpunkt des zuletzt ausgelösten Ramadan-Alarms je Art (verhindert doppeltes und verlorenes Klingeln). */
+    fun lastFired(kind: String): Long = sp.getLong("last_fired_$kind", 0L)
+    fun setLastFired(kind: String, at: Long) = sp.edit().putLong("last_fired_$kind", at).apply()
 }

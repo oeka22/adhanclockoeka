@@ -15,8 +15,8 @@ android {
         applicationId = "com.oeka.adhanclock"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "8.4"
+        versionCode = 19
+        versionName = "8.5"
     }
 
     // Fester Signaturschlüssel: jede neue Version lässt sich über die alte installieren

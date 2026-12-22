@@ -64,6 +64,14 @@ object Orient {
         c.drawCircle(cx, cy, r, p)
     }
 
+    /** Liegende Mondsichel (offen nach rechts) als Pfad. */
+    fun crescent(path: Path, cx: Float, cy: Float, r: Float) {
+        path.reset()
+        path.addCircle(cx, cy, r, Path.Direction.CW)
+        val cut = Path().apply { addCircle(cx + r * 0.46f, cy - r * 0.1f, r * 0.84f, Path.Direction.CW) }
+        path.op(cut, Path.Op.DIFFERENCE)
+    }
+
     /** Hängende Laterne (Fanus) mit Kette und Lichtschein. [top] = Oberkante des Laternenkörpers. */
     fun drawLantern(c: Canvas, cx: Float, top: Float, scale: Float, lamp: Int, accent: Int, dp1: Float, halo: Boolean = true) {
         val w = 26f * scale * dp1
@@ -148,23 +156,74 @@ class SegmentBar(context: Context, private val stars: Boolean) : View(context) {
 }
 
 /** Hintergrund der Timer-Zeile: warmer Lichtschein in der Mitte, optional Spitzbogen mit Stern (Mashrabiya). */
-class TimerGlowDrawable(private val lamp: Int, private val accent: Int, private val arch: Boolean, private val dp1: Float, private val glow: Boolean = true) : Drawable() {
+class TimerGlowDrawable(
+    private val lamp: Int, private val accent: Int, private val arch: Boolean, private val dp1: Float, private val glow: Boolean = true,
+    /** Ramadan-Schmuck (Mondsichel, Laternen, Sterne) – null = wie immer. */
+    private val decor: Ramadan.Decor? = null, private val wide: Boolean = true, private val k: Float = 1f,
+) : Drawable() {
+    companion object {
+        /** Platz über der Timer-Zeile für den Schmuck (dp, vor Skalierung). */
+        fun topSpace(wide: Boolean) = if (wide) 30f else 40f
+    }
+
+    private fun drawDecor(c: Canvas, left: Float, right: Float, top: Float, d: Ramadan.Decor) {
+        val u = dp1 * k
+        val cx = (left + right) / 2
+        if (d.moon) {
+            p.style = Paint.Style.FILL; p.color = accent
+            val path = Path()
+            Orient.crescent(path, cx, top + u * (if (wide) 11f else if (arch) 24f else 16f), u * (if (wide) 10f else 7.5f))
+            c.drawPath(path, p)
+        }
+        for (side in 0..1) {
+            fun x(v: Float) = if (side == 0) left + v * u else right - v * u
+            if (d.lanterns) {
+                if (wide) {
+                    Orient.drawLantern(c, x(32f), top + u * 20f, 0.8f * k, lamp, accent, dp1, halo = glow)
+                    Orient.drawLantern(c, x(82f), top + u * 8f, 0.52f * k, lamp, accent, dp1, halo = glow)
+                } else {
+                    Orient.drawLantern(c, x(16f), top + u * 14f, 0.56f * k, lamp, accent, dp1, halo = glow)
+                    Orient.drawLantern(c, x(46f), top + u * 6f, 0.38f * k, lamp, accent, dp1, halo = glow)
+                }
+            }
+            if (d.stars) {
+                val star = Path()
+                val pts = if (wide) floatArrayOf(58f, 48f, 3f, 116f, 26f, 4f, 150f, 52f, 2.6f, 8f, 12f, 2.6f, 196f, 14f, 3f)
+                else floatArrayOf(31f, 36f, 2.2f, 60f, 30f, 2.4f, 4f, 48f, 2f, 64f, 6f, 1.8f)
+                for (i in pts.indices step 3) {
+                    p.style = Paint.Style.FILL; p.color = alpha(accent, 210)
+                    Orient.star8(star, x(pts[i]), top + u * pts[i + 1], u * pts[i + 2], u * pts[i + 2] * 0.45f)
+                    c.drawPath(star, p)
+                }
+            }
+        }
+    }
+
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     override fun draw(c: Canvas) {
         val b = bounds
         val cx = b.exactCenterX(); val cy = b.exactCenterY()
         if (glow) Orient.glow(c, cx, cy, min(b.width() * 0.32f, b.height() * 1.4f), alpha(lamp, 95))
+        decor?.let { drawDecor(c, b.left.toFloat(), b.right.toFloat(), b.top.toFloat(), it) }
         if (!arch) return
-        val aw = min(b.width() * 0.42f, b.height() * 2.3f)
+        val aw = min(b.width() * (if (decor == null) 0.42f else if (wide) 0.49f else 0.62f), b.height() * 2.3f)
         val l = cx - aw / 2; val r = cx + aw / 2
-        val top = b.top + b.height() * 0.06f; val bottom = b.bottom.toFloat() + dp1 * 6
+        val top = when {
+            decor == null -> b.top + b.height() * 0.06f
+            wide -> b.top + dp1 * k * 25f
+            else -> b.top + dp1 * k * 8f
+        }
+        val bottom = b.bottom.toFloat() + dp1 * 6
         fun arc(inset: Float): Path {
             val ll = l + inset; val rr = r - inset; val tt = top + inset
-            val sp = tt + (bottom - tt) * 0.45f
+            // mit Schmuck im Querformat flacher, damit der längere Text („Noch bis Sahur-Ende“) darunter passt
+            val flat = decor != null && wide
+            val sp = tt + if (flat) dp1 * k * 56f else (bottom - tt) * 0.45f
+            val bend = if (flat) 0.05f else 0.35f
             return Path().apply {
                 moveTo(ll, bottom); lineTo(ll, sp)
-                quadTo(ll, tt + (sp - tt) * 0.35f, cx, tt)
-                quadTo(rr, tt + (sp - tt) * 0.35f, rr, sp)
+                quadTo(ll, tt + (sp - tt) * bend, cx, tt)
+                quadTo(rr, tt + (sp - tt) * bend, rr, sp)
                 lineTo(rr, bottom)
             }
         }
@@ -173,6 +232,7 @@ class TimerGlowDrawable(private val lamp: Int, private val accent: Int, private 
         c.drawPath(arc(0f), p)
         p.color = alpha(accent, 46); p.strokeWidth = 1f * dp1
         c.drawPath(arc(10f * dp1), p)
+        if (decor?.moon == true) return // die Mondsichel ersetzt den Stern
         p.style = Paint.Style.FILL; p.color = alpha(accent, 180)
         val s = Path(); Orient.star8(s, cx, top - 2f * dp1, 8f * dp1)
         c.drawPath(s, p)
@@ -181,6 +241,37 @@ class TimerGlowDrawable(private val lamp: Int, private val accent: Int, private 
     override fun setColorFilter(colorFilter: ColorFilter?) {}
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
+/** Ramadan-Schmuck in den Ecken der großen Grafik (alle Designs außer Fanus/Mashrabiya). */
+class CornerDecorView(context: Context, private val decor: Ramadan.Decor, private val textLeft: Boolean = false) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val path = Path()
+    private val lamp = C.skin?.let { col(it.p.accent) } ?: C.gold
+
+    override fun onDraw(c: Canvas) {
+        val s = min(width, height).toFloat()
+        val dp1 = resources.displayMetrics.density
+        val k = s / (dp1 * 300f)
+        val w = width.toFloat()
+        if (decor.lanterns) {
+            // steht der Text links oben, hängt die Laterne rechts neben der Mondsichel
+            Orient.drawLantern(c, if (textLeft) w - s * 0.2f else s * 0.055f, s * 0.035f, 0.95f * k, lamp, C.gold, dp1, halo = false)
+            if (!decor.moon) Orient.drawLantern(c, w - s * 0.055f, s * 0.035f, 0.95f * k, lamp, C.gold, dp1, halo = false)
+        }
+        p.color = C.gold
+        if (decor.moon) {
+            Orient.crescent(path, w - s * 0.07f, s * 0.075f, s * 0.05f)
+            c.drawPath(path, p)
+        }
+        if (decor.stars) {
+            p.color = alpha(C.gold, 210)
+            for ((x, y) in listOf(0.03f to 0.9f, 0.1f to 0.96f, 0.97f to 0.9f, 0.9f to 0.97f, 0.14f to 0.05f, 0.86f to 0.03f)) {
+                Orient.star8(path, w * x, height * y, s * 0.014f, s * 0.006f)
+                c.drawPath(path, p)
+            }
+        }
+    }
 }
 
 /** Gitterband (Mashrabiya): Rauten mit kleinen Sternen, abgerundeter Rahmen. */
@@ -226,7 +317,8 @@ class RosetteDrawable(private val accent: Int, private val size: Float, private 
     override fun draw(c: Canvas) {
         val b = bounds
         p.color = alpha(accent, 205)
-        Orient.star8(path, b.right - inset - size, b.top + inset + size, size)
+        val x = if (layoutDirection == View.LAYOUT_DIRECTION_RTL) b.left + inset + size else b.right - inset - size // Arabisch: links
+        Orient.star8(path, x, b.top + inset + size, size)
         c.drawPath(path, p)
     }
     override fun setAlpha(alpha: Int) {}

@@ -2,6 +2,7 @@ package com.oeka.adhanclock
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -13,6 +14,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 
 /**
  * Eigene Design-Seite: alle Designs mit Vorschau.
@@ -20,6 +22,12 @@ import android.widget.ScrollView
  * darunter die 16 neuen Designs.
  */
 class DesignActivity : Activity() {
+
+    companion object {
+        /** Direkt zum Abschnitt „Ramadan-Schmuck“ springen. */
+        const val EXTRA_DECOR = "decor"
+    }
+    private var decorCard: View? = null
 
     private lateinit var prefs: Prefs
     private lateinit var col: LinearLayout
@@ -29,6 +37,8 @@ class DesignActivity : Activity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         build()
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_DECOR, false))
+            scroll.post { decorCard?.let { scroll.scrollTo(0, (it.top - dp(56)).coerceAtLeast(0)) } }
     }
 
     private fun build() {
@@ -107,6 +117,9 @@ class DesignActivity : Activity() {
             }
         }, lp(top = dp(8)))
 
+        // ---------------- Ramadan-Schmuck
+        decorSection()
+
         // ---------------- Klassisch (das bisherige Design, mit Farben und Stilen)
         section(S.classicDesign[l])
         col.addView(card(14).apply {
@@ -158,14 +171,60 @@ class DesignActivity : Activity() {
         if (rest > 0) repeat(cols - rest) { row!!.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { leftMargin = dp(12) }) }
     }
 
+    /** Ramadan-Schmuck: vier Vorschau-Kacheln und zwei Schalter. */
+    private fun decorSection() {
+        val l = prefs.lang
+        section(S.decorTitle[l])
+        decorCard = card(14).apply {
+            addView(text(S.decorInfo[l], 13f, C.muted, Fonts.light))
+            val perRow = if (resources.configuration.screenWidthDp >= 600) 4 else 2
+            var row: LinearLayout? = null
+            S.decorModes.forEachIndexed { i, t ->
+                if (i % perRow == 0) row = LinearLayout(this@DesignActivity).apply { orientation = LinearLayout.HORIZONTAL }.also { addView(it, lp(top = dp(10))) }
+                val sel = prefs.decorMode == i
+                val tile = LinearLayout(this@DesignActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = roundRect(C.card, dp(14).toFloat(), if (sel) C.gold else C.cardStroke, dp(if (sel) 2 else 1))
+                    setPadding(dp(8), dp(4), dp(8), dp(10))
+                    clickableRipple(dp(14).toFloat())
+                    setOnClickListener { if (!sel) { prefs.decorMode = i; apply() } }
+                }
+                tile.addView(DecorPreview(this@DesignActivity, Ramadan.Decor(i == 0 || i == 1, i == 0 || i == 2, false)), LinearLayout.LayoutParams(-1, dp(104)))
+                tile.addView(text((if (sel) "✓ " else "") + t[l], 14f, if (sel) C.gold else C.cream, Fonts.medium, Gravity.CENTER).apply { maxLines = 1 }, lp(top = dp(6)))
+                row!!.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i % perRow > 0) marginStart = dp(10) })
+            }
+            if (prefs.decorMode != 3) {
+                addView(switchRow(S.decorStars[l], prefs.decorStars) { prefs.decorStars = it }, lp(top = dp(8)))
+                addView(switchRow(S.decorEid[l], prefs.decorEid) { prefs.decorEid = it })
+            }
+        }
+        col.addView(decorCard, lp(top = dp(8)))
+    }
+
+    private fun switchRow(label: String, value: Boolean, onChange: (Boolean) -> Unit): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        row.addView(text(label, 15f, C.cream, Fonts.light), LinearLayout.LayoutParams(0, -2, 1f))
+        fun tint(on: Int, off: Int) = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(on, off))
+        row.addView(Switch(this).apply {
+            isChecked = value
+            thumbTintList = tint(C.gold, C.faint)
+            trackTintList = tint(alpha(C.gold, 128), alpha(C.faint, 96))
+            setOnCheckedChangeListener { _, c -> onChange(c) }
+        })
+        return row
+    }
+
     private fun skinTile(sk: Skin): View {
         val l = prefs.lang
         val sel = prefs.skin == sk.id
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val pv = SkinPreview(this, sk, sk.p, AppStyle.CLASSIC, sel)
         box.addView(pv, LinearLayout.LayoutParams(-1, dp(118)))
-        box.addView(text((if (sel) "✓ " else "") + sk.title[l], 15f, if (sel) C.gold else C.cream, Fonts.bold).apply { maxLines = 1 }, lp(top = dp(6)))
-        box.addView(text(sk.desc[l], 12f, C.muted, Fonts.light).apply { maxLines = 2 }, lp(top = dp(2)))
+        box.addView(text((if (sel) "✓ " else "") + sk.title[l], 15f, if (sel) C.gold else C.cream, Fonts.bold).apply { maxLines = 2 }, lp(top = dp(6)))
+        box.addView(text(sk.desc[l], 12f, C.muted, Fonts.light), lp(top = dp(2)))
         box.setOnClickListener { if (!sel) { prefs.skin = sk.id; apply() } }
         return box
     }
@@ -186,6 +245,20 @@ class DesignActivity : Activity() {
             row.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) leftMargin = dp(8) })
         }
         return row
+    }
+}
+
+/** Kleine Vorschau des Ramadan-Schmucks: Spitzbogen mit Restzeit in den Farben des gewählten Designs. */
+class DecorPreview(context: Context, decor: Ramadan.Decor) : View(context) {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val d1 = context.dp(1f).toFloat()
+    private val art = TimerGlowDrawable(C.skin?.let { col(it.p.accent) } ?: C.gold, C.gold, true, d1, glow = false, decor = decor, wide = false, k = 1f)
+
+    override fun onDraw(c: Canvas) {
+        art.setBounds(0, 0, width, height - (6 * d1).toInt())
+        art.draw(c)
+        p.color = C.cream; p.typeface = Fonts.light; p.textAlign = Paint.Align.CENTER; p.textSize = height * 0.27f
+        c.drawText("3:12", width / 2f, height * 0.78f, p)
     }
 }
 
