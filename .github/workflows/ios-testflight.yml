@@ -1,0 +1,48 @@
+name: iOS-App – an Apple senden (TestFlight)
+
+# Nur von Hand starten. Braucht vier Geheimnisse (siehe ios/README.md):
+# APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  senden:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: { run: { working-directory: ios } }
+    env:
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KEY: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Zugangsdaten prüfen
+        env: { P8: "${{ secrets.ASC_KEY_P8 }}" }
+        run: |
+          for v in TEAM KEY ISSUER P8; do [ -n "${!v}" ] || { echo "::error::Es fehlt ein Geheimnis ($v). Anleitung: ios/README.md"; exit 1; }; done
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/key.p8"
+      - name: Archiv bauen
+        run: |
+          xcodebuild archive -project AdhanClock.xcodeproj -scheme AdhanClock -configuration Release -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/app.xcarchive" DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="${{ github.run_number }}" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/archiv.log" 2>&1 \
+            || { grep "error:" "$RUNNER_TEMP/archiv.log" | sort -u; exit 1; }
+          # Rechte eintragen; die endgültige Signatur setzt der nächste Schritt
+          codesign --force --sign - --entitlements AdhanClock.entitlements "$RUNNER_TEMP/app.xcarchive/Products/Applications/AdhanClock.app"
+      - name: Signieren und hochladen
+        run: |
+          cat > "$RUNNER_TEMP/export.plist" <<X
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>signingStyle</key><string>automatic</string>
+          <key>teamID</key><string>$TEAM</string>
+          <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          X
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY" -authenticationKeyIssuerID "$ISSUER"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"

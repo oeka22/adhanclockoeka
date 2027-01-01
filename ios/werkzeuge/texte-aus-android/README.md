@@ -1,0 +1,1 @@
+Hilfsprogramm, das Texte, Adhkar, Designs und Testwerte aus dem Android-Quellcode erzeugt. `run.sh` zeigt den Ablauf; die Pfade darin (/tmp/kt) zeigen auf einen Arbeitsordner mit Kopien der Kotlin-Dateien und dem Kotlin-Compiler.

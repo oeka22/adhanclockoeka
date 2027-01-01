@@ -163,7 +163,7 @@ private struct Vorschau: View {
     var body: some View {
         let s = RoundedRectangle(cornerRadius: 12)
         ZStack {
-            Color(look.p.bgTop.c)
+            look.p.bgTop.c
             Canvas { c, size in
                 c.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [look.p.bgTop.c, look.p.bgBottom.c]), startPoint: .zero, endPoint: CGPoint(x: size.width * 0.3, y: size.height)))
                 if let sk = look.skin, sk.deco == .fanus || sk.deco == .mashrabiya { Orient.girih(c, size, tile: 22, look.p.pattern, 0.6) }
