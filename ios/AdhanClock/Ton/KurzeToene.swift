@@ -6,6 +6,7 @@ import CryptoKit
 /// mit der eingestellten Lautstärke) erzeugt die App selbst und legt sie in „Library/Sounds“ ab.
 enum KurzeToene {
     static let maxSeconds = 29.0
+    private(set) static var lastError: Error?
     static let dir: URL = {
         let u = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("Sounds", isDirectory: true)
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
@@ -29,6 +30,7 @@ enum KurzeToene {
             try FileManager.default.moveItem(at: tmp, to: out)
             return name
         } catch {
+            lastError = error
             try? FileManager.default.removeItem(at: tmp)
             return nil
         }

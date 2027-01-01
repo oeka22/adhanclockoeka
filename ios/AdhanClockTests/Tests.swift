@@ -105,7 +105,10 @@ final class Einzeltests: XCTestCase {
         XCTAssertEqual(list.filter { $0.art == .adhan }.count, 14 * 4)
         XCTAssertEqual(list.filter { $0.art == .reminder }.count, list.filter { $0.art == .adhan }.count)
         XCTAssertEqual(list.filter { $0.art == .sahur }.count, 14)
-        XCTAssertEqual(list.filter { $0.art == .iftar }.count, 14)
+        // eigener Iftar-Hinweis nur, wenn der Gebetsruf zu Maghrib aus ist
+        XCTAssertEqual(list.filter { $0.art == .iftar }.count, 0)
+        p.setAdhanEnabled(P.maghrib, false)
+        XCTAssertEqual(Planer.compute(p, now, days: 14, zone: z).filter { $0.art == .iftar }.count, 14)
         for s in list where s.art == .sahur { XCTAssertEqual(s.imsak!.timeIntervalSince(s.time), 45 * 60) }
         p.ramadanMode = Ramadan.off
         XCTAssertTrue(Planer.compute(p, now, days: 14, zone: z).allSatisfy { $0.art == .adhan || $0.art == .reminder })
@@ -120,7 +123,7 @@ final class Einzeltests: XCTestCase {
             XCTAssertTrue(Sounds.playable(try XCTUnwrap(Sounds.url(u))), u)
         }
         // Ausschnitt für Mitteilungen: höchstens 30 Sekunden
-        let n = try XCTUnwrap(KurzeToene.make(Sounds.adhan[0].uri, volume: 80))
+        let n = try XCTUnwrap(KurzeToene.make(Sounds.adhan[0].uri, volume: 80), String(describing: KurzeToene.lastError))
         let f = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("Sounds/" + n)
         let a = try AVAudioFile(forReading: f), sec = Double(a.length) / a.processingFormat.sampleRate
         XCTAssertGreaterThan(sec, 15); XCTAssertLessThan(sec, 30)
