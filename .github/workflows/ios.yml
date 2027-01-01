@@ -39,14 +39,16 @@ jobs:
         if: failure()
         with: { name: protokoll, path: /tmp/*.log }
 
+  # Screenshots dauern lange: nur von Hand gestartet oder mit [bilder] bzw. [bilder-ipad] in der Commit-Nachricht
   bilder:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[bilder')
     permissions: { contents: write }
     runs-on: macos-26
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        geraet: ["iPhone 17 Pro Max", "iPad Pro 13-inch (M5)"]
+        geraet: ${{ fromJSON(contains(github.event.head_commit.message || '', '[bilder-ipad]') && '["iPad Pro 13-inch (M5)"]' || '["iPhone 17 Pro Max", "iPad Pro 13-inch (M5)"]') }}
     defaults: { run: { working-directory: ios } }
     steps:
       - uses: actions/checkout@v5

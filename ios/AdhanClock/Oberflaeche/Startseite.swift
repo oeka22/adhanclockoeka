@@ -240,7 +240,7 @@ private struct ZeilenLayout: View {
                 platz(v.rightLabel, v.right, look.gold, .trailing)
             }
         }
-        .padding(.top, a.decor != nil ? TimerLicht.topSpace(wide) * k : mash ? (wide ? 14 : 22) * k : 0) // Platz für den Stern am Bogen
+        .padding(.top, a.decor != nil ? TimerLicht.topSpace(wide) * k : mash ? (wide ? 30 : 22) * k : 0) // Platz für den Stern am Bogen
         .background(TimerLicht(look: look, decor: a.decor, wide: wide, k: k))
     }
 
@@ -410,7 +410,7 @@ private struct RingLayout: View {
             liste.padding(.top, 16)
             knoepfe.padding(.top, 14).opacity(hideButtons ? 0 : 1)
             // auf dem iPhone ist neben der Grafik zu wenig Platz: der Impuls steht ganz unter den Gebetszeiten
-            if !wide { impuls.background(ImpulsFlaeche(special: a.impuls.special)).padding(.top, 14) }
+            if !wide { impuls(1).background(ImpulsFlaeche(special: a.impuls.special)).padding(.top, 14) }
         }
         .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 32)
     }
@@ -487,9 +487,12 @@ private struct RingLayout: View {
                 txt("☾  " + h.head, 12.5 * ts, look.gold, .bold).fit().padding(.top, 2)
                 txt(h.rest.trimmingCharacters(in: CharacterSet(charactersIn: " ·")), 12 * ts, look.cream).fit()
             }
-            ScrollView(showsIndicators: true) {
-                impuls
+            // größte Schrift, bei der der ganze Impuls in den Kasten passt; nur sehr lange Texte lassen sich scrollen
+            ViewThatFits(in: .vertical) {
+                impuls(1); impuls(0.85); impuls(0.72); impuls(0.6)
+                ScrollView(showsIndicators: true) { impuls(0.6) }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
             .background(ImpulsFlaeche(special: a.impuls.special))
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .padding(.top, 10)
@@ -498,8 +501,8 @@ private struct RingLayout: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: wide ? .topLeading : .leading)
     }
 
-    private var impuls: some View {
-        let s = (wide ? min(2, max(1.2, ring / 260)) * min(fs, 1.3) * langText(a, prefs, l) : 0.9 * min(fs, 1.2)) * prefs.hadithFactor, it = a.impuls.item
+    private func impuls(_ mass: CGFloat) -> some View {
+        let s = (wide ? min(2, max(1.2, ring / 260)) * min(fs, 1.3) : 0.9 * min(fs, 1.2)) * prefs.hadithFactor * mass, it = a.impuls.item
         return VStack(alignment: .leading, spacing: 0) {
             txt(a.impuls.head.uppercased(with: Locale(identifier: l.rawValue)), 10 * s, look.gold, .bold).tracking(look.rtl ? 0 : 1.2 * s)
             if let it {
