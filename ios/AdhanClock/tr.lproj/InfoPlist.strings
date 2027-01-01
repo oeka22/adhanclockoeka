@@ -1,0 +1,3 @@
+NSAlarmKitUsageDescription = "Sahur alarmının ve istersen ezanın sessiz modda da çalması için.";
+NSLocationWhenInUseUsageDescription = "Namaz vakitleri, kıble ve yakınındaki camiler için. Konum cihazında kalır.";
+NSMicrophoneUsageDescription = "„3 kez alkışla durdur“ ve kendi kayıtların için. Hiçbir şey cihazından çıkmaz.";

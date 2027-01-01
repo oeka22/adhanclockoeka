@@ -1,0 +1,80 @@
+name: iOS-App – bauen und testen
+
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults: { run: { working-directory: ios } }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Werkzeuge anzeigen
+        run: |
+          sudo systemsetup -settimezone Europe/Berlin >/dev/null 2>&1 || true
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "^--|iPhone|iPad" | head -40
+      - name: Bauen und rechnen lassen (Tests)
+        run: |
+          set -o pipefail
+          xcodebuild test -project AdhanClock.xcodeproj -scheme AdhanClock -derivedDataPath /tmp/dd \
+            -destination "platform=iOS Simulator,name=iPhone 17 Pro Max" CODE_SIGNING_ALLOWED=NO > /tmp/test.log 2>&1 || { grep -E "error:|failed|Failing|XCTAssert" /tmp/test.log | sort -u | head -80; exit 1; }
+          grep -E "Executed|warning: .*(deprecated|unused|never)" /tmp/test.log | sort -u | head -40
+      - name: Version für echte Geräte bauen (ohne Signatur)
+        run: |
+          xcodebuild build -project AdhanClock.xcodeproj -scheme AdhanClock -configuration Release -derivedDataPath /tmp/dd \
+            -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO > /tmp/rel.log 2>&1 || { grep -E "error:" /tmp/rel.log | sort -u | head -40; exit 1; }
+          du -sh /tmp/dd/Build/Products/Release-iphoneos/AdhanClock.app
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: protokoll, path: /tmp/*.log }
+
+  # Screenshots dauern lange: nur von Hand gestartet oder mit [bilder] bzw. [bilder-ipad] in der Commit-Nachricht
+  bilder:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[bilder')
+    permissions: { contents: write }
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        geraet: ${{ fromJSON(contains(github.event.head_commit.message || '', '[bilder-ipad]') && '["iPad Pro 13-inch (M5)"]' || '["iPhone 17 Pro Max", "iPad Pro 13-inch (M5)"]') }}
+    defaults: { run: { working-directory: ios } }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Bilder aufnehmen
+        run: |
+          sudo systemsetup -settimezone Europe/Berlin >/dev/null 2>&1 || true
+          xcrun simctl boot "${{ matrix.geraet }}"
+          xcrun simctl bootstatus "${{ matrix.geraet }}" >/dev/null
+          xcrun simctl spawn "${{ matrix.geraet }}" defaults write "Apple Global Domain" AppleICUForce24HourTime -bool YES
+          xcrun simctl shutdown "${{ matrix.geraet }}"; xcrun simctl boot "${{ matrix.geraet }}"; xcrun simctl bootstatus "${{ matrix.geraet }}" >/dev/null
+          xcrun simctl status_bar "${{ matrix.geraet }}" override --time 14:20 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          TEST_RUNNER_BILDER=/tmp/bilder xcodebuild test -project AdhanClock.xcodeproj -scheme Bilder -derivedDataPath /tmp/dd -parallel-testing-enabled NO \
+            -destination "platform=iOS Simulator,name=${{ matrix.geraet }}" > /tmp/bilder.log 2>&1 || { grep -E "error:|failed" /tmp/bilder.log | sort -u | head -40; exit 1; }
+          ls /tmp/bilder | wc -l
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "bilder-${{ matrix.geraet }}", path: /tmp/bilder }
+      # Kleine Kopien zum Durchsehen auf dem Arbeitszweig ablegen (nie auf main)
+      - name: Bilder im Zweig ablegen
+        if: github.ref != 'refs/heads/main'
+        run: |
+          mkdir -p bilder
+          for f in /tmp/bilder/*.png; do sips -s format jpeg -s formatOptions 85 "$f" --out "bilder/$(basename "$f" .png).jpg" >/dev/null; done
+          # Der Simulator liefert Querformat-Bilder des iPads hochkant
+          for f in bilder/ipad-*.jpg; do [ -f "$f" ] && [ "$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')" -lt 2500 ] && sips -r 270 "$f" >/dev/null; done; true
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add bilder; git commit -qm "Bilder ${{ matrix.geraet }}" || exit 0
+          for i in 1 2 3 4; do git pull -q --rebase origin "${{ github.ref_name }}" && git push -q origin "HEAD:${{ github.ref_name }}" && exit 0; sleep 5; done; exit 1

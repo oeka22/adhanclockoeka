@@ -2,6 +2,8 @@ name: Adhan-Clock-oeka – APK bauen
 
 on:
   push:
+    branches: [main]
+    paths-ignore: ["ios/**", "docs/**", ".github/**"]
   workflow_dispatch:
 
 permissions:

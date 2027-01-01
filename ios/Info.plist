@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array><string>com.oeka.adhanclock.refresh</string></array>
+	<key>UIBackgroundModes</key>
+	<array><string>audio</string><string>fetch</string></array>
+	<key>UILaunchScreen</key>
+	<dict><key>UIColorName</key><string>Start</string></dict>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>So the suhoor alarm and – if you choose – the adhan also ring when the device is muted.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>For prayer times, the qibla and mosques near you. The location stays on your device.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>For “clap 3× to stop” and your own recordings. Nothing leaves your device.</string>
+</dict>
+</plist>

@@ -1,0 +1,3 @@
+NSAlarmKitUsageDescription = "So the suhoor alarm and – if you choose – the adhan also ring when the device is muted.";
+NSLocationWhenInUseUsageDescription = "For prayer times, the qibla and mosques near you. The location stays on your device.";
+NSMicrophoneUsageDescription = "For “clap 3× to stop” and your own recordings. Nothing leaves your device.";
