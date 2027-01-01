@@ -50,6 +50,7 @@ jobs:
     defaults: { run: { working-directory: ios } }
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - name: Bilder aufnehmen
         run: |
           sudo systemsetup -settimezone Europe/Berlin >/dev/null 2>&1 || true

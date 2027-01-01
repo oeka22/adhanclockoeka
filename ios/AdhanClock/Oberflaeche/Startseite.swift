@@ -280,9 +280,10 @@ private struct ZeilenLayout: View {
     private func zeile(_ i: Int) -> some View {
         HStack(spacing: 8 * k) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8 * k) {
-                    Text(S.prayerNames[i][l]).font(look.nameBold(20 * k)).foregroundColor(farbe(i).c).fit(0.5).layoutPriority(1)
-                    if prefs.showArabic { txt(S.prayerArabic[i], 16 * k, look.p.muted).fit(0.6) }
+                let name = Text(S.prayerNames[i][l]).font(look.nameBold(20 * k)).foregroundColor(farbe(i).c)
+                ViewThatFits(in: .horizontal) { // den arabischen Namen nur, wenn er ganz daneben passt
+                    if prefs.showArabic { HStack(spacing: 8 * k) { name.lineLimit(1); txt(S.prayerArabic[i], 16 * k, look.p.muted).lineLimit(1) } }
+                    name.fit(0.5)
                 }
                 if i == a.listNext, let r = a.rest { txt(r, 12.5 * k, look.gold, .medium).fit(0.6) }
             }

@@ -23,7 +23,7 @@ final class Bilder: XCTestCase {
     func testStore() throws {
         for l in ["de", "tr", "en", "ar"] {
             try shot("1-start", "", lang: l, landscape: pad)
-            try shot("2-ramadan", "", lang: l, landscape: pad, time: "2027-02-15T16:05:12+01:00")
+            try shot("2-ramadan", "", lang: l, landscape: pad, time: "2027-02-15T14:20:12+01:00")
             try shot("3-gebetsruf", "bell", lang: l, landscape: pad)
             try shot("4-design", "design", lang: l, landscape: pad)
             try shot("5-adhkar", "dhikr", lang: l, landscape: pad)
@@ -34,6 +34,7 @@ final class Bilder: XCTestCase {
     /// Zur Kontrolle: alle übrigen Seiten und beide Ausrichtungen.
     func testKontrolle() throws {
         for r in ["settings", "display", "times", "adhan", "adhkar", "content", "system", "ramadan", "qibla", "iftar", "sahur", "picker"] { try shot("k-" + r, r, landscape: pad) }
+        try shot("k-lang", "", landscape: pad, time: "2027-01-15T14:20:25+01:00")
         try shot("k-quer", "", landscape: !pad)
         try shot("k-quer-ramadan", "", landscape: !pad, time: "2027-03-05T20:30:12+01:00")
         try shot("k-ar-settings", "settings", lang: "ar", landscape: pad)
