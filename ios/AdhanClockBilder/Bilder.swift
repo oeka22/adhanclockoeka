@@ -6,7 +6,7 @@ final class Bilder: XCTestCase {
     private let dir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["BILDER"] ?? NSTemporaryDirectory())
     private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    private func shot(_ name: String, _ route: String, lang: String = "de", landscape: Bool = false, time: String = "2027-01-15T14:20:25+01:00", wait: Double = 3, _ extra: [String: String] = [:]) throws {
+    private func shot(_ name: String, _ route: String, lang: String = "de", landscape: Bool = false, time: String = "2027-01-16T14:20:25+01:00", wait: Double = 3, _ extra: [String: String] = [:]) throws {
         let app = XCUIApplication()
         var a = ["setup_done": "YES", "lat": "53.55", "lng": "10.0", "place": "Hamburg, Deutschland", "auto_loc": "NO", "lang": lang, "demo_route": route, "demo_now": time]
         extra.forEach { a[$0.key] = $0.value }
@@ -27,7 +27,7 @@ final class Bilder: XCTestCase {
             try shot("3-gebetsruf", "bell", lang: l, landscape: pad)
             try shot("4-design", "design", lang: l, landscape: pad)
             try shot("5-adhkar", "dhikr", lang: l, landscape: pad)
-            try shot("6-qibla", "guide", lang: l, landscape: pad)
+            try shot("6-anleitung", "guide", lang: l, landscape: pad)
         }
     }
 

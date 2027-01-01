@@ -41,7 +41,7 @@ struct GlockenSchirm: View {
     @EnvironmentObject private var prefs: Prefs
     @Environment(\.look) private var look
     @ObservedObject private var rufer = Rufer.shared
-    private let start = Date()
+    private let start = Uhr.shared.now
 
     var body: some View {
         let l = look.lang, pr = rufer.prayer

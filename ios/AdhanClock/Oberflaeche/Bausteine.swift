@@ -128,7 +128,7 @@ struct Seite<Trail: View, C: View>: View {
     @ViewBuilder var content: () -> C
     var body: some View {
         ZStack {
-            Hintergrund()
+            Hintergrund(cornerLanterns: UIDevice.current.userInterfaceIdiom == .pad) // auf dem iPhone läge die Laterne über dem Knopf oben rechts
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Kopf(title: title, trail: trail)

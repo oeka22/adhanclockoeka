@@ -55,6 +55,8 @@ jobs:
           sudo systemsetup -settimezone Europe/Berlin >/dev/null 2>&1 || true
           xcrun simctl boot "${{ matrix.geraet }}"
           xcrun simctl bootstatus "${{ matrix.geraet }}" >/dev/null
+          xcrun simctl spawn "${{ matrix.geraet }}" defaults write "Apple Global Domain" AppleICUForce24HourTime -bool YES
+          xcrun simctl shutdown "${{ matrix.geraet }}"; xcrun simctl boot "${{ matrix.geraet }}"; xcrun simctl bootstatus "${{ matrix.geraet }}" >/dev/null
           xcrun simctl status_bar "${{ matrix.geraet }}" override --time 14:20 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
           TEST_RUNNER_BILDER=/tmp/bilder xcodebuild test -project AdhanClock.xcodeproj -scheme Bilder -derivedDataPath /tmp/dd -parallel-testing-enabled NO \
             -destination "platform=iOS Simulator,name=${{ matrix.geraet }}" > /tmp/bilder.log 2>&1 || { grep -E "error:|failed" /tmp/bilder.log | sort -u | head -40; exit 1; }

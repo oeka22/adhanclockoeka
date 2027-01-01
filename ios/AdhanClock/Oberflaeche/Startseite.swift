@@ -100,7 +100,7 @@ private struct Glocke: View {
             }
             .buttonStyle(Druck())
             .accessibilityLabel(S.prayerNames[prayer][look.lang] + ": " + (on ? S.adhanOn : S.adhanOff)[look.lang])
-        }
+        } else { Color.clear.frame(width: max(36, size * 2.2), height: 1) } // Zeiten bleiben untereinander bündig
     }
 }
 
@@ -240,7 +240,7 @@ private struct ZeilenLayout: View {
                 platz(v.rightLabel, v.right, look.gold, .trailing)
             }
         }
-        .padding(.top, a.decor != nil ? TimerLicht.topSpace(wide) * k : 0)
+        .padding(.top, a.decor != nil ? TimerLicht.topSpace(wide) * k : mash && !wide ? 22 * k : 0) // Platz für den Stern am Bogen
         .background(TimerLicht(look: look, decor: a.decor, wide: wide, k: k))
     }
 
@@ -279,10 +279,14 @@ private struct ZeilenLayout: View {
 
     private func zeile(_ i: Int) -> some View {
         HStack(spacing: 8 * k) {
-            Text(S.prayerNames[i][l]).font(look.nameBold(20 * k)).foregroundColor(farbe(i).c).fit(0.5).layoutPriority(1)
-            if prefs.showArabic { txt(S.prayerArabic[i], 16 * k, look.p.muted).fit(0.6) }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8 * k) {
+                    Text(S.prayerNames[i][l]).font(look.nameBold(20 * k)).foregroundColor(farbe(i).c).fit(0.5).layoutPriority(1)
+                    if prefs.showArabic { txt(S.prayerArabic[i], 16 * k, look.p.muted).fit(0.6) }
+                }
+                if i == a.listNext, let r = a.rest { txt(r, 12.5 * k, look.gold, .medium).fit(0.6) }
+            }
             Spacer(minLength: 0)
-            if i == a.listNext, let r = a.rest { txt(r, 12.5 * k, look.gold, .medium).fit(0.6) }
             Text(hhmm(a.times[i])).font(look.digits(24 * k)).foregroundColor(farbe(i).c).lineLimit(1).fixedSize()
             Glocke(prayer: i, size: 15 * k).frame(width: 36 * k)
         }
@@ -396,6 +400,8 @@ private struct RingLayout: View {
             StandortHinweis()
             liste.padding(.top, 16)
             knoepfe.padding(.top, 14).opacity(hideButtons ? 0 : 1)
+            // auf dem iPhone ist neben der Grafik zu wenig Platz: der Impuls steht ganz unter den Gebetszeiten
+            if !wide { impuls.background(ImpulsFlaeche(special: a.impuls.special)).padding(.top, 14) }
         }
         .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 32)
     }
@@ -406,7 +412,7 @@ private struct RingLayout: View {
     private var mass: Mass {
         switch look.skin?.hero {
         case .arch: return Mass(pad: [0.14, 0.24, 0.14, 0.2], mul: [0.9, 1.3, 0.85, 0.85])
-        case .moon: return Mass(pad: [0.06, 0.1, 0.4, 0.1], mul: [0.9, 0.9, 0.75, 0.85])
+        case .moon: return Mass(pad: [0.05, 0.1, 0.45, 0.1], mul: [0.9, 0.9, 0.75, 0.85])
         case .typo: return Mass(pad: [0.04, 0.04, 0.02, 0.16], mul: [1.1, 1, 1.3, 0.95])
         case .soft: return Mass(pad: [0.04, 0.04, 0.04, 0.18], mul: [1, 1, 1.1, 0.9])
         default: return Mass(pad: [0.09, 0.09, 0.09, 0.09], mul: [1, 1, 1, 1])
@@ -430,18 +436,20 @@ private struct RingLayout: View {
                 Text(a.name(l, long: false)).font(look.nameBold(19 * k * m.mul[0])).foregroundColor(nameC.c).fit().frame(maxWidth: nameW, alignment: typo ? .leading : .center)
                 if prefs.showArabic && !typo { txt(a.arabic, 14 * k * m.mul[1], hero == .arch ? sk!.alt : fg.alpha(170)).fit() }
                 Sekunde { now in
-                    let v = a.places(prefs, now), h = 54 * k * m.mul[2]
+                    let v = a.places(prefs, now), big = passend(v.big, uiW, w * (sk == nil ? 0.8 : 1), 54 * k * m.mul[2])
                     VStack(alignment: align, spacing: 4 * k) {
                         // im Ring ist oben und unten weniger Platz als in der Mitte
-                        txt(v.big, passend(v.big, uiW, w * (sk == nil ? 0.8 : 1), h), fg, look.digitWeight).monospacedDigit().lineLimit(1).fixedSize()
+                        txt(v.big, big, fg, look.digitWeight).monospacedDigit().lineLimit(1).fixedSize()
                             .shadow(color: hero == .soft ? sk!.alt.alpha(120).c : .clear, radius: hero == .soft ? 8 : 0)
-                            .frame(height: h)
+                            .frame(height: big * 1.15)
                         Text(v.below).font(look.name(17 * k * m.mul[3]).monospacedDigit()).foregroundColor((sk == nil ? look.cream : fg.alpha(200)).c).fit()
                             .frame(maxWidth: w * (sk == nil ? 0.62 : 1), alignment: typo ? .leading : .center)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(.top, 2 * k)
             }
+            .shadow(color: hero == .moon ? look.p.bgTop.c : .clear, radius: 3).shadow(color: hero == .moon ? look.p.bgTop.c : .clear, radius: 5) // lesbar auch auf dem hellen Mond
             .frame(width: w, height: ring * (1 - m.pad[1] - m.pad[3]), alignment: typo ? .leading : .center)
             .offset(x: ring * (m.pad[0] - m.pad[2]) / 2 * (look.rtl ? -1 : 1), y: ring * (m.pad[1] - m.pad[3]) / 2)
         }
@@ -452,6 +460,12 @@ private struct RingLayout: View {
     private var rechts: some View {
         let ts = (wide ? 1.25 : 0.85) * fs, clock = (wide ? 56 : 30) * min(fs, 1.3)
         return VStack(alignment: .leading, spacing: 0) {
+            if !wide {
+                txt(a.place, 15 * ts, look.gold, .bold).lineLimit(2).minimumScaleFactor(0.5)
+                Sekunde { now in txt(a.places(prefs, now).left, clock * 1.25, look.cream, .medium).monospacedDigit().lineLimit(1).minimumScaleFactor(0.4) }
+                txt(a.date, 15 * ts, look.cream).lineLimit(2).minimumScaleFactor(0.7).padding(.top, 2)
+                txt(a.hijri, 14 * ts, look.p.muted).lineLimit(2).minimumScaleFactor(0.7).padding(.top, 2)
+            } else {
             HStack(alignment: .top, spacing: 6) {
                 txt(a.place, 13 * ts, look.gold, .bold).lineLimit(2).minimumScaleFactor(0.5).frame(maxWidth: .infinity, alignment: .leading)
                 // nur bei „Uhrzeit groß in der Mitte“ steht hier die Restzeit
@@ -470,12 +484,13 @@ private struct RingLayout: View {
             .background(ImpulsFlaeche(special: a.impuls.special))
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .padding(.top, 10)
+            }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: wide ? .topLeading : .leading)
     }
 
     private var impuls: some View {
-        let s = (wide ? min(2, max(1.2, ring / 260)) * min(fs, 1.3) : 0.85 * min(fs, 1.2)) * prefs.hadithFactor, it = a.impuls.item
+        let s = (wide ? min(2, max(1.2, ring / 260)) * min(fs, 1.3) : 0.9 * min(fs, 1.2)) * prefs.hadithFactor, it = a.impuls.item
         return VStack(alignment: .leading, spacing: 0) {
             txt(a.impuls.head.uppercased(with: Locale(identifier: l.rawValue)), 10 * s, look.gold, .bold).tracking(look.rtl ? 0 : 1.2 * s)
             if let it {
@@ -491,7 +506,7 @@ private struct RingLayout: View {
             Ausblenden(day: a.impuls.hideDay, size: 12 * fs)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(wide ? 20 : 12)
+        .padding(wide ? 20 : 16)
     }
 
     // MARK: Gebetszeiten

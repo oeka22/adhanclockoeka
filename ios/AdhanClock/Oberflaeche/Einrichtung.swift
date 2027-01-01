@@ -13,15 +13,13 @@ struct Einrichtung: View {
     var body: some View {
         let l = look.lang
         ZStack {
-            Hintergrund()
+            Hintergrund(cornerLanterns: UIDevice.current.userInterfaceIdiom == .pad)
             VStack(spacing: 0) {
                 ScrollViewReader { sv in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                             txt(S.setupTitle[l], 28, look.cream, .light).id("top")
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 14) { ForEach(0...last, id: \.self) { i in txt("\(i + 1)  " + S.setupSteps[i][l], 13, i == step ? look.gold : look.p.muted, i == step ? .bold : .regular) } }
-                            }
+                            HStack(spacing: 10) { ForEach(0...last, id: \.self) { i in txt("\(i + 1) " + S.setupSteps[i][l], 13, i == step ? look.gold : look.p.muted, i == step ? .bold : .regular).fit(0.6) } }
                             .padding(.top, 10)
                             Karte {
                                 switch step {
