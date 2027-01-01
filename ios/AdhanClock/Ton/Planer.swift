@@ -58,6 +58,9 @@ final class Planer {
 
     /// Neu planen; mehrere Änderungen kurz hintereinander werden zusammengefasst.
     func replan() {
+        #if DEBUG
+        if NSClassFromString("XCTestCase") != nil { return } // Tests planen selbst und teilen sich den Ton-Ordner
+        #endif
         refresh()
         let old = pending
         old?.cancel()

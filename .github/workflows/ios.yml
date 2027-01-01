@@ -40,6 +40,7 @@ jobs:
         with: { name: protokoll, path: /tmp/*.log }
 
   bilder:
+    permissions: { contents: write }
     runs-on: macos-26
     timeout-minutes: 60
     strategy:
@@ -61,3 +62,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "bilder-${{ matrix.geraet }}", path: /tmp/bilder }
+      # Kleine Kopien zum Durchsehen auf dem Arbeitszweig ablegen (nie auf main)
+      - name: Bilder im Zweig ablegen
+        if: github.ref != 'refs/heads/main'
+        run: |
+          mkdir -p bilder
+          for f in /tmp/bilder/*.png; do sips -s format jpeg -s formatOptions 85 "$f" --out "bilder/$(basename "$f" .png).jpg" >/dev/null; done
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add bilder; git commit -qm "Bilder ${{ matrix.geraet }}" || exit 0
+          for i in 1 2 3 4; do git pull -q --rebase origin "${{ github.ref_name }}" && git push -q origin "HEAD:${{ github.ref_name }}" && exit 0; sleep 5; done; exit 1
