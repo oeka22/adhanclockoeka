@@ -1,0 +1,64 @@
+name: iOS-App – bauen und testen
+
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults: { run: { working-directory: ios } }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Werkzeuge anzeigen
+        run: |
+          sudo systemsetup -settimezone Europe/Berlin >/dev/null 2>&1 || true
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "^--|iPhone|iPad" | head -40
+      - name: Bauen und rechnen lassen (Tests)
+        run: |
+          set -o pipefail
+          xcodebuild test -project AdhanClock.xcodeproj -scheme AdhanClock -derivedDataPath /tmp/dd \
+            -destination "platform=iOS Simulator,name=iPhone 17 Pro Max" CODE_SIGNING_ALLOWED=NO > /tmp/test.log 2>&1 || { grep -E "error:|failed|Failing|XCTAssert" /tmp/test.log | sort -u | head -80; exit 1; }
+          grep -E "Executed|warning: .*(deprecated|unused|never)" /tmp/test.log | sort -u | head -40
+      - name: Version für echte Geräte bauen (ohne Signatur)
+        run: |
+          xcodebuild build -project AdhanClock.xcodeproj -scheme AdhanClock -configuration Release -derivedDataPath /tmp/dd \
+            -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO > /tmp/rel.log 2>&1 || { grep -E "error:" /tmp/rel.log | sort -u | head -40; exit 1; }
+          du -sh /tmp/dd/Build/Products/Release-iphoneos/AdhanClock.app
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: protokoll, path: /tmp/*.log }
+
+  bilder:
+    needs: test
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        geraet: ["iPhone 17 Pro Max", "iPad Pro 13-inch (M5)"]
+    defaults: { run: { working-directory: ios } }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Bilder aufnehmen
+        run: |
+          sudo systemsetup -settimezone Europe/Berlin >/dev/null 2>&1 || true
+          xcrun simctl boot "${{ matrix.geraet }}"
+          xcrun simctl bootstatus "${{ matrix.geraet }}" >/dev/null
+          xcrun simctl status_bar "${{ matrix.geraet }}" override --time 14:20 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          TEST_RUNNER_BILDER=/tmp/bilder xcodebuild test -project AdhanClock.xcodeproj -scheme Bilder -derivedDataPath /tmp/dd -parallel-testing-enabled NO \
+            -destination "platform=iOS Simulator,name=${{ matrix.geraet }}" > /tmp/bilder.log 2>&1 || { grep -E "error:|failed" /tmp/bilder.log | sort -u | head -40; exit 1; }
+          ls /tmp/bilder | wc -l
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "bilder-${{ matrix.geraet }}", path: /tmp/bilder }

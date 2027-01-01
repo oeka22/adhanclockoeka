@@ -1,0 +1,3 @@
+NSAlarmKitUsageDescription = "ليرنّ منبّه السحور – والأذان إن أردت – حتى في الوضع الصامت.";
+NSLocationWhenInUseUsageDescription = "لمواقيت الصلاة والقبلة والمساجد القريبة منك. يبقى الموقع على جهازك.";
+NSMicrophoneUsageDescription = "من أجل «التصفيق ٣ مرات للإيقاف» وتسجيلاتك الخاصة. لا يغادر شيء جهازك.";

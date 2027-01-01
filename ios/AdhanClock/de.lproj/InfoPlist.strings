@@ -1,0 +1,3 @@
+NSAlarmKitUsageDescription = "Damit der Sahur-Wecker und – wenn du es möchtest – der Gebetsruf auch bei Stummschaltung klingeln.";
+NSLocationWhenInUseUsageDescription = "Für Gebetszeiten, Qibla und Moscheen in deiner Nähe. Der Standort bleibt auf deinem Gerät.";
+NSMicrophoneUsageDescription = "Für „3× Klatschen zum Stoppen“ und eigene Aufnahmen. Nichts verlässt dein Gerät.";
