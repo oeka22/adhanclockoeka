@@ -14,7 +14,7 @@ SwiftUI, ab iOS 16, ohne fremde Bibliotheken. Bundle-ID `com.oeka.adhanclock`. D
 | `store` | Texte und Angaben für App Store Connect |
 
 ## Automatik bei GitHub
-- **iOS-App – bauen und testen**: läuft bei jeder Änderung in `ios/`; Bilder unter „Artifacts“.
+- **iOS-App – bauen und testen**: läuft bei jeder Änderung in `ios/`. Screenshots nur, wenn von Hand gestartet oder mit `[bilder]` in der Commit-Nachricht (unter „Artifacts“).
 - **iOS-App – an Apple senden (TestFlight)**: von Hand starten. Geheimnisse unter Settings › Secrets and variables › Actions:
   `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (Inhalt der .p8-Datei). Der Schlüssel braucht die Rolle **Admin**, sonst darf er nicht signieren.
 
