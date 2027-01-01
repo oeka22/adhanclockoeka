@@ -70,6 +70,8 @@ jobs:
         run: |
           mkdir -p bilder
           for f in /tmp/bilder/*.png; do sips -s format jpeg -s formatOptions 85 "$f" --out "bilder/$(basename "$f" .png).jpg" >/dev/null; done
+          # Der Simulator liefert Querformat-Bilder des iPads hochkant
+          for f in bilder/ipad-*.jpg; do [ -f "$f" ] && [ "$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')" -lt 2500 ] && sips -r 270 "$f" >/dev/null; done; true
           git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add bilder; git commit -qm "Bilder ${{ matrix.geraet }}" || exit 0
           for i in 1 2 3 4; do git pull -q --rebase origin "${{ github.ref_name }}" && git push -q origin "HEAD:${{ github.ref_name }}" && exit 0; sleep 5; done; exit 1

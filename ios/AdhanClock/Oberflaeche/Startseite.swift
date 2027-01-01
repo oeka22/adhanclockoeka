@@ -240,7 +240,7 @@ private struct ZeilenLayout: View {
                 platz(v.rightLabel, v.right, look.gold, .trailing)
             }
         }
-        .padding(.top, a.decor != nil ? TimerLicht.topSpace(wide) * k : mash && !wide ? 22 * k : 0) // Platz für den Stern am Bogen
+        .padding(.top, a.decor != nil ? TimerLicht.topSpace(wide) * k : mash ? (wide ? 14 : 22) * k : 0) // Platz für den Stern am Bogen
         .background(TimerLicht(look: look, decor: a.decor, wide: wide, k: k))
     }
 
@@ -299,7 +299,7 @@ private struct ZeilenLayout: View {
     // MARK: Hadith / Sure
 
     private var impuls: some View {
-        let s = (wide ? k : k * 0.9) * prefs.hadithFactor, it = a.impuls.item
+        let s = (wide ? k * langText(a, prefs, l) : k * 0.9) * prefs.hadithFactor, it = a.impuls.item
         return VStack(alignment: .leading, spacing: 0) {
             txt("۞  " + a.impuls.head.uppercased(with: Locale(identifier: l.rawValue)), (wide ? 15 : 10) * s, look.gold, .bold).tracking(look.rtl ? 0 : 1.6 * s)
                 .padding(.trailing, 24 * k)
@@ -346,6 +346,14 @@ private struct ZeilenLayout: View {
             else { VStack(spacing: gap) { HStack(spacing: gap) { pill(.adhkar); pill(.qibla) }; HStack(spacing: gap) { pill(.guide); pill(.settings) } } }
         }
     }
+}
+
+/// Sehr lange Impulse (z. B. Ayat al-Kursi) werden auf der Wanduhr kleiner gesetzt, damit die ganze Seite sichtbar bleibt.
+private func langText(_ a: Anzeige, _ prefs: Prefs, _ l: Lang) -> CGFloat {
+    guard let it = a.impuls.item else { return 1 }
+    let n = (l == .ar && !it.arabic.isEmpty ? 0 : it.meaning[l].count) + (prefs.showArabic || l == .ar ? it.arabic.count : 0)
+        + (prefs.showTranslit ? (it.translit?.count ?? 0) / 2 : 0)
+    return min(1, max(0.6, (380 / CGFloat(max(1, n))).squareRoot()))
 }
 
 /// Kartenfläche des Impulses; besondere Hinweise (Eid, Tarawih …) sind golden umrandet.
@@ -490,7 +498,7 @@ private struct RingLayout: View {
     }
 
     private var impuls: some View {
-        let s = (wide ? min(2, max(1.2, ring / 260)) * min(fs, 1.3) : 0.9 * min(fs, 1.2)) * prefs.hadithFactor, it = a.impuls.item
+        let s = (wide ? min(2, max(1.2, ring / 260)) * min(fs, 1.3) * langText(a, prefs, l) : 0.9 * min(fs, 1.2)) * prefs.hadithFactor, it = a.impuls.item
         return VStack(alignment: .leading, spacing: 0) {
             txt(a.impuls.head.uppercased(with: Locale(identifier: l.rawValue)), 10 * s, look.gold, .bold).tracking(look.rtl ? 0 : 1.2 * s)
             if let it {

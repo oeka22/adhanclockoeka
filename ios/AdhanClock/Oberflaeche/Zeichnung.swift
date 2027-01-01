@@ -160,7 +160,7 @@ struct Hintergrund: View {
             func hang(_ x: CGFloat, _ top: CGFloat, _ k: CGFloat) { Orient.lantern(c, w - x, top + y, k, lamp, p.accent, halo: !sk.plain) }
             if sk.deco == .fanus {
                 if wide { hang(66, 22, 1.25); hang(130, 8, 0.9) } else { hang(20, 10, 0.75) }
-            } else if wide { hang(54, 6, 0.8) } else { hang(18, 4, 0.6) }
+            } else if wide { hang(54, 20, 0.8) } else { hang(18, 4, 0.6) }
         case .none: break
         }
     }
